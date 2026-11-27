@@ -168,6 +168,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 <style id="cashier-receipt-group-style">
 .cashier-item-group__head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(64px,auto);align-items:baseline;gap:10px;padding:9px 0 7px;margin:0;border-bottom:1px solid var(--k-line,#ddd);font-size:14px;font-weight:700}.cashier-item-group__head small{font-weight:500;white-space:nowrap;color:var(--k-muted-2,#606060)}.cashier-item-group__head b{text-align:right;white-space:nowrap}.cashier-item-group+.cashier-item-group{margin-top:12px}.k-row__b .k-row__qty{flex:0 1 auto;white-space:normal;text-align:right;overflow-wrap:anywhere}.k-row__b .k-row__who{min-width:0}.k-kpi small{white-space:normal}
 </style>
+<link rel="stylesheet" href="./releases/20261127-receipt-layout-r1/receipt.css" integrity="sha384-fCu2kdUf1O34G/3WwGflvSCBljzyai/a/qTFHlZjvSVRLHXhcWptwJ1wTVtg/Std" crossorigin="anonymous">
 </head>
 <body>
 <section id="cashier-boot" role="status" aria-live="polite"><div><h1 id="cashier-boot-title">Запускаем кассу</h1><p id="cashier-boot-message">Проверяем интерфейс C3.2 и обязательные кассовые модули.</p><button id="cashier-boot-retry" type="button" hidden>Повторить загрузку</button><details><summary>Диагностика запуска</summary><pre id="cashier-boot-diagnostic"></pre><button id="cashier-boot-copy" type="button">Скопировать диагностику</button></details><noscript><p>Для запуска кассы нужен JavaScript. Продажи заблокированы.</p><a href="./omoti_anikina.html">Повторить загрузку</a></noscript></div></section>
