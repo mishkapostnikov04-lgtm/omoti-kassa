@@ -1,11 +1,12 @@
 'use strict';
-// «Оплата» в кассе Аникиной (r2): только заглушки orders.omoti.ru, Service Worker заблокирован,
+// «Оплата» в кассе Аникиной: только заглушки orders.omoti.ru, Service Worker заблокирован,
 // никаких настоящих чеков, ссылок или платежей.
 const H=require('../anikina-freeze/shift-harness.cjs'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
 const out=path.resolve(process.env.QA_OUTPUT||path.join(H.root,'_qa/sbp-link/evidence'));fs.mkdirSync(out,{recursive:true});
 const URL1='https://qr.nspk.ru/AD10TESTFIXTURE0000000000000000000?type=02&bank=100000000004&sum=125050&cur=RUB&crc=AB12';
 const rows=[];
-const fixtureLink=(id,over)=>Object.assign({id,amount:500,comment:'',status:'waiting',url:URL1,createdAt:new Date(Date.now()-id*60000).toISOString(),paidAt:null,cancelledAt:null,activeUntil:null,message:''},over);
+const customerUrl=id=>'https://orders.omoti.ru/pay/anikina/#'+id+'.'+'f'.repeat(43);
+const fixtureLink=(id,over)=>Object.assign({id,amount:500,comment:'',status:'waiting',url:URL1,customerUrl:customerUrl(id),createdAt:new Date(Date.now()-id*60000).toISOString(),paidAt:null,cancelledAt:null,activeUntil:null,message:''},over);
 function sbp(page,init){
  const st=Object.assign({calls:[],links:[],failCreate:0,failList:0,nextStatus:'waiting',cancelPaid:false},init||{});
  return page.route('**/b2c-api/cashier-sbp/**',async r=>{
@@ -35,9 +36,12 @@ function sbp(page,init){
  const open=async p=>{await p.locator('#tab-pay').click();await p.waitForFunction(()=>document.getElementById('screen-pay').classList.contains('active'));};
  try{
   for(const width of [360,390,430])await test('tab, create, copy text, paid, receipt '+width,async t=>{
-   const p=t.page,st=await sbp(p);await t.ctx.grantPermissions(['clipboard-read','clipboard-write']);
+   const p=t.page,st=await sbp(p);await p.evaluate(()=>{
+    Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async text=>{window.copiedMessage=text;}}});
+    Object.defineProperty(navigator,'share',{configurable:true,value:async data=>{window.sharedMessage=data;}});
+   });
    const nav=await p.evaluate(()=>({n:document.querySelectorAll('.k-nav button').length,four:document.querySelector('.k-nav').classList.contains('k-nav--4'),icon:!!document.querySelector('#tab-pay svg path'),text:document.getElementById('tab-pay').textContent.trim()}));
-   assert.deepEqual(nav,{n:4,four:true,icon:true,text:'Оплата'});
+   assert.deepEqual(nav,{n:5,four:true,icon:true,text:'Оплата'});
    await open(p);assert.equal(await p.locator('#tab-pay').getAttribute('aria-current'),'page');
    await p.waitForFunction(()=>!document.getElementById('sbp-today').hidden);assert.equal(await p.locator('#sbp-today').textContent(),'Сегодня оплат по ссылкам ещё не было');
    assert.equal(st.calls[0].auth,'Bearer fixture-token');
@@ -50,7 +54,10 @@ function sbp(page,init){
    assert.equal(await p.locator('#sbp-cancel').isVisible(),true);assert.equal(await p.locator('#sbp-hide').isVisible(),false);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth),true);
    await shot(p,width+'-01-waiting');
-   await p.locator('#sbp-copy').click();assert.equal((await p.evaluate(()=>navigator.clipboard.readText())).replace(/[  ]/g,' '),'Оплата заказа ОМОТИ — 1 250,50 ₽: '+URL1);
+   const expected='Оплата заказа ОМОТИ — 1 250,50 ₽\n'+customerUrl(st.links[0].id);
+   assert.equal(await p.locator('#sbp-result-link').inputValue(),customerUrl(st.links[0].id));
+   await p.locator('#sbp-copy').click();assert.equal(await p.evaluate(()=>window.copiedMessage),expected);
+   await p.locator('#sbp-share').click();assert.deepEqual(await p.evaluate(()=>window.sharedMessage),{text:expected});
    await p.locator('#sbp-result').evaluate(el=>el.scrollIntoView({block:'end'}));await shot(p,width+'-02-waiting-bottom');
    st.nextStatus='paid';await p.locator('#sbp-check').click();await p.waitForFunction(()=>document.getElementById('sbp-result-status').textContent==='Оплачено');
    assert.equal(await p.locator('#sbp-receipt').isVisible(),true);assert.equal(await p.locator('#sbp-cancel').isVisible(),false);assert.equal(await p.locator('#sbp-hide').isVisible(),true);
@@ -71,6 +78,17 @@ function sbp(page,init){
    assert.equal(await p.locator('#sbp-history .sbp-row').count(),2,'cached list visible');await shot(p,'05-offline-cached');
    await p.waitForFunction(()=>document.getElementById('sbp-list-error').hidden,null,{timeout:8000});
    const before=st.calls.filter(c=>c.action==='links').length;await p.locator('#sbp-refresh').click();await p.waitForTimeout(400);assert.equal(st.calls.filter(c=>c.action==='links').length,before+1);
+  });
+  await test('cached legacy bank URL is never shared; refresh and manual copy',async t=>{
+   const p=t.page,st=await sbp(p,{links:[fixtureLink(2,{customerUrl:undefined})]});await open(p);
+   await p.locator('#sbp-history .sbp-row[data-id="2"]').click();
+   assert.equal(await p.locator('#sbp-copy').isVisible(),false);assert.equal(await p.locator('#sbp-qr svg').count(),1);
+   st.links[0].customerUrl=customerUrl(2);
+   await p.locator('#sbp-refresh').click();await p.waitForFunction(()=>!document.getElementById('sbp-customer-actions').hidden);
+   await p.evaluate(()=>Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:async()=>{throw Error('denied');}}}));
+   await p.locator('#sbp-copy').click();const manual=p.locator('#sbp-manual-copy');
+   assert.equal(await manual.inputValue(),'Оплата заказа ОМОТИ — 500 ₽\n'+customerUrl(2));
+   assert.equal(await manual.evaluate(el=>el.selectionStart===0&&el.selectionEnd===el.value.length),true);
   });
   await test('waiting link in history updates by itself',async t=>{
    const p=t.page,st=await sbp(p,{links:[fixtureLink(1,{comment:'старая'})]});await open(p);
@@ -112,9 +130,9 @@ function sbp(page,init){
    assert.equal(await p.evaluate(()=>document.querySelectorAll('.screen.active').length),1);
   });
   await test('module failure keeps tab hidden and kassa working',async t=>{
-   const p=t.page,s=t.s;await p.route('**/releases/20261028-sbp-link-r2/sbp-link.js*',r=>r.fulfill({status:404,body:''}));
+   const p=t.page,s=t.s;await p.route('**/releases/20261127-sbp-checkout-r3/sbp-link.js*',r=>r.fulfill({status:404,body:''}));
    await p.reload();await p.waitForFunction(()=>window.AnikinaBoot.state==='ready'&&promotionConfig);
-   assert.equal(await p.locator('#tab-pay').isVisible(),false);assert.equal(await p.locator('.k-nav button:visible').count(),3);
+   assert.equal(await p.locator('#tab-pay').isVisible(),false);assert.equal(await p.locator('.k-nav button:visible').count(),4);
    await H.add(p);await H.pay(p,'Наличный');await H.close(p);assert.equal(s.checks.length,1);
    s.errors=s.errors.filter(e=>!/integrity|sbp-link/i.test(e));
   });
