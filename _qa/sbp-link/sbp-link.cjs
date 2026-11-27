@@ -71,11 +71,17 @@ function sbp(page,init){
    const p=t.page,st=await sbp(p,{links:[fixtureLink(1,{status:'paid',paidAt:new Date().toISOString(),comment:'Иван'}),fixtureLink(2,{status:'failed',url:null,message:'Банк не принял подпись запроса'})]});
    await open(p);await p.waitForFunction(()=>document.querySelectorAll('#sbp-history .sbp-row').length===2);
    assert.equal(await p.locator('#sbp-today').textContent(),'Сегодня оплачено по ссылкам: 1 · 500 ₽'.replace(/ ₽/,' ₽'));
+   await p.evaluate(()=>{
+    const key='omoti_anikina_sbp_links_v1';
+    const cached=JSON.parse(localStorage.getItem(key));
+    cached.links.reverse(); // Older cashiers saved the last viewed link first.
+    localStorage.setItem(key,JSON.stringify(cached));
+   });
    await p.reload();await p.waitForFunction(()=>window.AnikinaBoot.state==='ready'&&promotionConfig);
    st.failList=1;await open(p);
    await p.waitForFunction(()=>!document.getElementById('sbp-list-error').hidden);
    assert.match(await p.locator('#sbp-list-error').textContent(),/^Нет связи с сервером. Проверьте интернет. Показан список от .*Повторим через 3 с/);
-   assert.equal(await p.locator('#sbp-history .sbp-row').count(),2,'cached list visible');await shot(p,'05-offline-cached');
+   assert.deepEqual(await p.locator('#sbp-history .sbp-row').evaluateAll(buttons=>buttons.map(button=>button.dataset.id)),['1','2'],'legacy offline cache is ordered by creation');await shot(p,'05-offline-cached');
    await p.waitForFunction(()=>document.getElementById('sbp-list-error').hidden,null,{timeout:8000});
    const before=st.calls.filter(c=>c.action==='links').length;await p.locator('#sbp-refresh').click();await p.waitForTimeout(400);assert.equal(st.calls.filter(c=>c.action==='links').length,before+1);
   });
@@ -90,11 +96,94 @@ function sbp(page,init){
    assert.equal(await manual.inputValue(),'Оплата заказа ОМОТИ — 500 ₽\n'+customerUrl(2));
    assert.equal(await manual.evaluate(el=>el.selectionStart===0&&el.selectionEnd===el.value.length),true);
   });
+  for (const width of [360, 1024]) await test('history chronology and return to selected row '+width,async t=>{
+   const page=t.page;
+   const amounts=[10,800,2720,400,740,3320,1440,1440];
+   const links=Array.from({length:24},(_,index)=>fixtureLink(index+1,{
+    amount:amounts[index] || 500,
+    status:index===4 ? 'cancelled' : 'waiting',
+    comment:'Заказ '+(index+1),
+   }));
+   const expectedIds=links.map(link=>String(link.id));
+   const state=await sbp(page,{links:links.slice().reverse()});
+   const history=page.locator('#sbp-history');
+   const row=id=>history.locator('[data-id="'+id+'"]');
+   const readOrder=()=>history.locator('.sbp-row').evaluateAll(buttons=>buttons.map(button=>button.dataset.id));
+   const back=page.locator('#sbp-back');
+   await open(page);
+   await row(1).waitFor();
+   assert.deepEqual(await readOrder(),expectedIds);
+   for(const [id,status] of [[2,'Ждём оплату'],[5,'Отменена'],[17,'Ждём оплату']]){
+    const selected=row(id);
+    await selected.evaluate(button=>button.scrollIntoView({block:'center'}));
+    const position=await selected.boundingBox();
+    await selected.click();
+    assert.equal(await page.locator('#sbp-result-status').textContent(),status);
+    assert.equal(await page.locator('#sbp-result-comment').textContent(),'Заказ '+id);
+    assert.equal(await selected.isVisible(),false);
+    if(id===17){
+     state.nextStatus='paid';
+     const incoming=fixtureLink(91,{amount:950,createdAt:new Date(Date.now()-1000).toISOString()});
+     state.links.push(incoming);
+     expectedIds.unshift(String(incoming.id));
+     const refreshed=page.waitForResponse(response=>response.request().method()==='GET' && response.url().includes('/cashier-sbp/links?'));
+     await page.locator('#sbp-check').click();
+     await page.waitForFunction(()=>document.getElementById('sbp-result-status').textContent==='Оплачено');
+     await refreshed;
+    }
+    await back.click();
+    await page.waitForFunction(id=>String(document.activeElement.dataset.id)===String(id),id);
+    const returned=await selected.boundingBox();
+    assert.ok(Math.abs(returned.y-position.y)<=2,'Back should restore row position');
+    assert.deepEqual(await readOrder(),expectedIds,'Viewing a link should not reorder history');
+    if(id===17) assert.equal(await selected.locator('.sbp-badge').textContent(),'Оплачено');
+   }
+   assert.equal(state.calls.some(call=>['cancel','hide'].includes(call.action)),false);
+   const unchanged=await row(2).elementHandle();
+   await page.locator('#sbp-amount').fill('275');
+   await page.locator('#sbp-create').click();
+   await back.waitFor();
+   const created=state.links[0];
+   assert.equal(created.amount,275);
+   await back.click();
+   await row(created.id).waitFor();
+   assert.deepEqual(await readOrder(),[String(created.id),...expectedIds]);
+   assert.equal(await row(2).evaluate((button,original)=>button===original,unchanged),true);
+  },{width});
+  await test('open waiting link disappears from another cashier',async t=>{
+   const page=t.page;
+   const links=Array.from({length:24},(_,index)=>fixtureLink(index+1,{amount:500+index}));
+   const state=await sbp(page,{links});
+   const history=page.locator('#sbp-history');
+   const row=id=>history.locator('[data-id="'+id+'"]');
+   await open(page);
+   const selected=row(9);
+   await selected.evaluate(button=>button.scrollIntoView({block:'center'}));
+   const position=await selected.boundingBox();
+   await selected.click();
+   await page.locator('#sbp-back').waitFor();
+   state.links=state.links.filter(link=>link.id!==9);
+   await page.locator('#sbp-refresh').click();
+   await page.waitForFunction(()=>document.activeElement.dataset.id==='10');
+   assert.equal(await row(9).count(),0);
+   assert.ok(Math.abs((await row(10).boundingBox()).y-position.y)<=2,'Neighbor should occupy the removed row position');
+   await row(10).click();
+   state.links=[];
+   await page.locator('#sbp-refresh').click();
+   await page.waitForFunction(()=>document.activeElement===document.getElementById('sbp-create'));
+   assert.equal(await page.locator('#sbp-result').isVisible(),false);
+   assert.equal(await history.locator('.sbp-row').count(),0);
+   assert.equal(state.calls.some(call=>call.action==='hide' || call.action==='cancel'),false);
+  },{width:360});
   await test('waiting link in history updates by itself',async t=>{
    const p=t.page,st=await sbp(p,{links:[fixtureLink(1,{comment:'старая'})]});await open(p);
    await p.waitForFunction(()=>document.querySelector('#sbp-history .sbp-badge')?.textContent==='Ждём оплату');
+   const row=p.locator('#sbp-history .sbp-row[data-id="1"]');
+   const original=await row.elementHandle();
+   await row.focus();
    st.links[0].status='paid';st.links[0].paidAt=new Date().toISOString();
    await p.waitForFunction(()=>document.querySelector('#sbp-history .sbp-badge')?.textContent==='Оплачено',null,{timeout:20000});
+   assert.equal(await row.evaluate((button,old)=>button===old && document.activeElement===button,original),true,'Status update should preserve the row and focus');
    const n=st.calls.filter(c=>c.action==='links').length;await p.waitForTimeout(16000);assert.equal(st.calls.filter(c=>c.action==='links').length,n,'stops when nothing waits');
   });
   await test('cancel needs two taps; paid-race keeps paid',async t=>{
@@ -130,7 +219,7 @@ function sbp(page,init){
    assert.equal(await p.evaluate(()=>document.querySelectorAll('.screen.active').length),1);
   });
   await test('module failure keeps tab hidden and kassa working',async t=>{
-   const p=t.page,s=t.s;await p.route('**/releases/20261127-sbp-checkout-r3/sbp-link.js*',r=>r.fulfill({status:404,body:''}));
+   const p=t.page,s=t.s;await p.route('**/releases/*/sbp-link.js*',r=>r.fulfill({status:404,body:''}));
    await p.reload();await p.waitForFunction(()=>window.AnikinaBoot.state==='ready'&&promotionConfig);
    assert.equal(await p.locator('#tab-pay').isVisible(),false);assert.equal(await p.locator('.k-nav button:visible').count(),4);
    await H.add(p);await H.pay(p,'Наличный');await H.close(p);assert.equal(s.checks.length,1);
