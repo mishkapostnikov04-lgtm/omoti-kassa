@@ -1,0 +1,103 @@
+.k-rcpt__items .cashier-item-group + .cashier-item-group {
+  margin-top: 20px;
+}
+
+.k-rcpt__composition .k-rcpt__h {
+  align-items: baseline;
+  gap: 12px;
+}
+
+.k-rcpt__composition .k-rcpt__h span:last-child {
+  min-width: 0;
+  text-align: right;
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 13px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.k-rcpt__items .cashier-item-group__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 0;
+  color: #34332f;
+  font-size: 15px;
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.k-rcpt__items .cashier-item-group:not(:only-child) .cashier-item-group__head {
+  margin-inline: -6px;
+  padding-inline: 6px;
+  border-radius: 6px;
+  background: #f7f7f5;
+}
+
+.k-rcpt__items .cashier-item-group__head > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.k-rcpt__items .cashier-item-group__head b {
+  font-weight: 600;
+}
+
+.k-rcpt__items .cashier-item-group__head,
+.k-rcpt__items .k-rcpt__item,
+.k-rcpt__composition .k-rcpt__total {
+  font-variant-numeric: tabular-nums;
+}
+
+.k-rcpt__items .cashier-item-group__head small,
+.k-rcpt__composition .k-rcpt__total small {
+  color: #67645d;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.k-rcpt__items .k-rcpt__item {
+  grid-template-columns: minmax(0, 1fr) fit-content(30%) minmax(70px, max-content);
+  align-items: baseline;
+  column-gap: 8px;
+  min-height: 32px;
+  padding-block: 5px;
+  border-top: 0;
+  line-height: 1.45;
+}
+
+.k-rcpt__items .k-rcpt__item span:first-child {
+  padding-inline-start: 10px;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.k-rcpt__items .k-rcpt__item span:nth-child(2) {
+  text-align: right;
+}
+
+.k-rcpt__items .k-rcpt__item b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.k-rcpt__composition .k-rcpt__total {
+  margin-top: 6px;
+  padding-top: 10px;
+  border-top: 1px solid #908e87;
+  gap: 8px;
+  font-size: 18px;
+  font-weight: 750;
+}
+
+.k-rcpt__composition .k-rcpt__total b {
+  font-size: 25px;
+  line-height: 1.18;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
