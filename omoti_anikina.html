@@ -3,16 +3,129 @@
 <head>
 <meta charset="UTF-8">
 <meta name="omoti-boot-build" content="anikina-boot-20261015-r2">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="omoti-ui-build" content="20261010-anikina-flow">
+<meta name="omoti-c31-build" content="anikina-boot-20261015-r2">
+<title>OMOTI · Касса</title>
+<link rel="apple-touch-icon" sizes="180x180" href="Dark.png">
+<link rel="icon" type="image/png" href="Dark.png">
+<link rel="manifest" href="omoti_anikina.webmanifest">
+<meta name="theme-color" content="#1a1a1a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="omoti-anikina-intro" content="receipt-ink-20261212-r1">
+<meta name="anikina-launch" content="20261213-r1">
 <style id="cashier-boot-style">
 html:not([data-cashier-boot="ready"]) .app{visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 #cashier-boot{position:fixed;inset:0;z-index:99999;overflow:auto;background:#f6f5f1;color:#171717;padding:calc(48px + env(safe-area-inset-top)) 24px 24px;font:16px/1.5 -apple-system,BlinkMacSystemFont,sans-serif}
 #cashier-boot[hidden],#cashier-boot [hidden],#cashier-draft-notice [hidden]{display:none!important}#cashier-boot>div{max-width:420px;margin:auto}#cashier-boot h1{font-size:24px;margin-bottom:12px}#cashier-boot button,#cashier-boot a{display:block;margin-top:18px;border:0;border-radius:14px;background:#ffa21a;color:#171717;padding:14px 18px;font:inherit;font-weight:600}#cashier-boot pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;margin-top:16px}
+html[data-cashier-boot="loading"]{background:#f6f5f1}
+#cashier-boot{box-sizing:border-box;display:flex;align-items:safe center;padding:calc(30px + env(safe-area-inset-top)) 24px calc(30px + env(safe-area-inset-bottom));text-align:center}
+#cashier-boot>div{width:100%;margin:auto}
+#cashier-boot .boot-name{font:700 14px/1.4 system-ui,sans-serif;letter-spacing:.03em}
+#cashier-boot h1{font:700 23px/1.25 system-ui,sans-serif;margin:12px 0}
+#cashier-boot p{font:400 15px/1.45 system-ui,sans-serif;color:#5e5d57;margin:0 auto;max-width:330px}
+#cashier-boot .boot-line{overflow:hidden;background:#ebe9e3;height:4px;width:132px;border-radius:4px;margin:20px auto}
+#cashier-boot .boot-line:before{display:block;content:"";height:100%;width:48%;background:#ffa21a;border-radius:4px;animation:boot-progress 1.15s ease-in-out infinite alternate}
+@keyframes boot-progress{to{transform:translateX(110%)}}
+@media(prefers-reduced-motion:reduce){#cashier-boot .boot-line:before{animation:none;width:100%}}
+#cashier-boot button,#cashier-boot a{margin:18px auto 0;cursor:pointer}
+#cashier-boot details{margin-top:24px;text-align:left;font-size:14px}
+#cashier-boot summary{cursor:pointer;text-align:center}
+html:not([data-cashier-boot="error"]) #cashier-boot details,html[data-cashier-boot="error"] #cashier-boot .boot-line{display:none}
+#cashier-boot-copy{background:#ebe9e3!important}
 </style>
+</head>
+<body>
+<section id="cashier-boot" role="status" aria-live="polite"><div><div class="boot-name">ОМОТИ · Аникина</div><h1 id="cashier-boot-title">Запускаем кассу</h1><p id="cashier-boot-message">Подключаемся…</p><div class="boot-line" aria-hidden="true"></div><button id="cashier-boot-retry" type="button" hidden>Повторить загрузку</button><details><summary>Диагностика запуска</summary><pre id="cashier-boot-diagnostic"></pre><button id="cashier-boot-copy" type="button">Скопировать диагностику</button></details><noscript><p>Для запуска кассы нужен JavaScript. Продажи заблокированы.</p><a href="./omoti_anikina.html">Повторить загрузку</a></noscript></div></section>
+<script id="anikina-early-start">
+// Runs before the external styles and any cashier code, also in the worker's local prefix.
+(() => {
+ 'use strict';
+ const el=id=>document.getElementById('cashier-boot-'+id);
+ const title=el('title'), message=el('message'), button=el('retry');
+ const here=new URL(location.href), local=document.documentElement.hasAttribute('data-local-start');
+ const logKey='omoti_anikina_launch_v1', retryKey=logKey+'_retried';
+ let active=true, stopped=false, connected=false, retryTimer, slow, watchdog;
+ let repeated=here.searchParams.has('a-retry');
+ try{repeated ||= sessionStorage.getItem(retryKey)==='1';}catch{}
+ for(const k of ['a-retry','a-direct'])if(here.searchParams.has(k)){
+   here.searchParams.delete(k);
+   try{history.replaceState(history.state,'',here.href);}catch{}
+ }
+ function record(stage){
+   // No URLs, form contents, server errors or device identifiers.
+   try{
+     const history=JSON.parse(localStorage.getItem(logKey)||'[]');
+     history.push({stage,ms:Math.round(performance.now()),at:Date.now(),local});
+     localStorage.setItem(logKey,JSON.stringify(history.slice(-24)));
+   }catch{}
+ }
+ function clear(){clearTimeout(retryTimer);clearTimeout(slow);clearTimeout(watchdog);}
+ function stop(){
+   active=false; clear();
+   window.removeEventListener('online',online);
+   button.removeEventListener('click',manual);
+ }
+ function retry(auto){
+   if(!active||connected||!stopped||button.disabled||window.AnikinaBoot)return;
+   if(auto&&(document.hidden||repeated))return;
+   if(navigator.onLine===false){message.textContent='Нет подключения к интернету. Проверьте связь.';return;}
+   try{sessionStorage.setItem(retryKey,'1');}catch{if(auto)return;}
+   repeated=true; clear(); button.disabled=true;
+   record(auto?'auto-document':'manual-document');
+   message.textContent='Повторяем загрузку…';
+   const next=new URL(here); next.searchParams.set('a-retry','1');
+   watchdog=setTimeout(()=>{button.disabled=false;message.textContent='Проверьте интернет и повторите загрузку.';},10000);
+   location.replace(next.href);
+ }
+ function manual(){retry(false);}
+ function online(){
+   if(!active||connected||!stopped||repeated)return;
+   clearTimeout(retryTimer);
+   retryTimer=setTimeout(()=>retry(true),800);
+ }
+ function problem(reason,again=false){
+   if(!active||connected||stopped)return;
+   stopped=true;clear();record(reason);
+   document.documentElement.dataset.cashierBoot='error';
+   title.textContent='Касса не загрузилась';
+   message.textContent=navigator.onLine===false?'Нет подключения к интернету. Проверьте связь.':'Проверьте интернет и повторите загрузку. Данные кассы не очищаются.';
+   button.hidden=false;
+   el('diagnostic').textContent='Аникина · '+reason;
+   if(again&&navigator.onLine!==false&&!repeated)retryTimer=setTimeout(()=>retry(true),1100);
+ }
+ function status(){
+   if(active&&!stopped&&performance.now()>=5000)message.textContent=navigator.onLine===false?
+    'Нет подключения к интернету. Проверьте связь.':'Загрузка занимает больше времени, чем обычно. Проверяем соединение…';
+ }
+ window.AnikinaStart=Object.freeze({
+   record,problem,status,
+   attach(){
+     connected=true;clearTimeout(watchdog);clearTimeout(retryTimer);
+     button.removeEventListener('click',manual);
+     window.removeEventListener('online',online);
+     record('document');
+     return !stopped;
+   },
+   finish(ok){
+     if(!active)return;
+     stop();record(ok?'ready':'boot-error');
+     if(ok)try{sessionStorage.removeItem(retryKey);}catch{}
+   }
+ });
+ record(local?'worker':'direct');
+ button.addEventListener('click',manual);
+ window.addEventListener('online',online);
+ slow=setTimeout(status,Math.max(0,5000-performance.now()));
+ watchdog=setTimeout(()=>problem('document-timeout'),10000);
+})();
+</script>
 <script id="anikina-boot-controller">/* Anikina startup supervisor. No pricing, API transport, queue or bonus ownership. */
 (() => {
  'use strict';
- const BUILD='anikina-boot-20261015-r1',RELEASE='receipt-groups-20261127-r1',KEY='omoti_anikina_boot_draft_v1',DIAG='omoti_anikina_boot_diag_v1';
+ const BUILD='anikina-boot-20261015-r1',RELEASE='anikina-launch-20261213-r1',KEY='omoti_anikina_boot_draft_v1',DIAG='omoti_anikina_boot_diag_v1';
  const root=document.documentElement;let state='loading',ui=false,native=false,attached=false,restored=false,wasReady=false,needsCard=false,lastIssue=null,saving=false,retained=null;
+ const start=window.AnikinaStart;
  const records=[],$=id=>document.getElementById(id),app=()=>document.querySelector('.app');
  function path(value){try{const u=new URL(value,location.href);return u.pathname+(u.searchParams.has('v')?'?v='+u.searchParams.get('v'):'');}catch(_){return 'inline';}}
  function note(stage,error,resource,line,column){
@@ -22,13 +135,13 @@ html:not([data-cashier-boot="ready"]) .app{visibility:hidden!important;opacity:0
  function pending(){try{return Boolean(closeCheckInFlight||window.AnikinaLoyalty?.isPending()||window.CashierLoyaltyCorrections?.isPending()||window.C31UI?.state.busy);}catch(_){return false;}}
  function draft(){return {schema:1,point:'anikina',build:RELEASE,savedAt:Date.now(),cart:{...cart},loyaltyInput:window.AnikinaLoyalty?.draftInput?.()||null,seller,payType,selfPayType,comment:$('comment-input').value,mixedCashReceived,mixedTransferAmount,mixedTransferMode,editNum,editDate,editTime,editSaleKey,editOriginalPayType,editPromotionId,editPromotionName,editPromotionDiscountPercent,operationPending:pending(),bonusEditing:Boolean(window.CashierLoyaltyCorrections?.isEditing()),requiresCard:needsCard||Boolean(window.AnikinaLoyalty?.isActive()&&!window.AnikinaLoyalty?.isPending())};}
  function save(){if(!attached||saving)return true;saving=true;try{const value=draft();if(retained)value.retained=retained;const text=JSON.stringify(value);localStorage.setItem(KEY,text);if(localStorage.getItem(KEY)!==text)throw Error('Черновик не подтверждён хранилищем');return true;}catch(e){note('draft-save',e);return false;}finally{saving=false;}}
- function render(){const box=$('cashier-boot');if(!box)return;box.hidden=state==='ready';root.dataset.cashierBoot=state;const a=app();if(a)a.inert=state!=='ready';$('cashier-boot-title').textContent=state==='error'?'Касса не запустилась':'Запускаем кассу';$('cashier-boot-message').textContent=state==='error'?'Продажи заблокированы. Проверьте связь и повторите загрузку. Данные кассы не очищаются.':'Проверяем интерфейс C3.2 и обязательные кассовые модули.';$('cashier-boot-retry').hidden=state!=='error';$('cashier-boot-diagnostic').textContent=lastIssue?lastIssue.stage+' · '+lastIssue.resource+(lastIssue.line?' : '+lastIssue.line:'')+'\n'+lastIssue.name+': '+lastIssue.message:'Версия '+RELEASE;}
- function fail(stage,error,resource,line,column){if(state==='error'&&lastIssue?.stage===stage)return;save();note(stage,error,resource,line,column);state='error';try{window.AnikinaLoyalty?.stopCamera();for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();if(window.C31UI?.state.opened)window.C31UI.openSheet('');}catch(_){}render();for(const el of required())if(el.tagName==='LINK'&&!el.sheet)el.disabled=true;}
+ function render(){const box=$('cashier-boot');if(!box)return;box.hidden=state==='ready';root.dataset.cashierBoot=state;const a=app();if(a)a.inert=state!=='ready';$('cashier-boot-title').textContent=state==='error'?'Касса не запустилась':'Запускаем кассу';$('cashier-boot-message').textContent=state==='error'?'Продажи заблокированы. Проверьте связь и повторите загрузку. Данные кассы не очищаются.':'Проверяем подключение и загружаем кассу…';$('cashier-boot-retry').hidden=state!=='error';$('cashier-boot-diagnostic').textContent=lastIssue?lastIssue.stage+' · '+lastIssue.resource+(lastIssue.line?' : '+lastIssue.line:'')+'\n'+lastIssue.name+': '+lastIssue.message:'Версия '+RELEASE;if(state==='loading')start.status();else start.finish(state==='ready');}
+ function fail(stage,error,resource,line,column){if(state==='error'&&lastIssue?.stage===stage)return;save();note(stage,error,resource,line,column);state='error';start.record(stage);try{window.AnikinaLoyalty?.stopCamera();for(const dialog of document.querySelectorAll('dialog[open]'))dialog.close();if(window.C31UI?.state.opened)window.C31UI.openSheet('');}catch(_){}render();for(const el of required())if(el.tagName==='LINK'&&!el.sheet)el.disabled=true;}
  function required(){return [...document.querySelectorAll('[data-boot-resource]')];}
  function verify(){
   for(const [name,test]of [['KMotion',()=>typeof window.KMotion?.init==='function'&&typeof KMotion.pop==='function'],['C32Itogi',()=>typeof window.C32Itogi?.init==='function'],['CashierConnection',()=>typeof window.CashierConnection?.loyalty==='function'],['AnikinaLoyalty',()=>typeof window.AnikinaLoyalty?.submit==='function'&&typeof AnikinaLoyalty.update==='function'],['CashierLoyaltyCorrections',()=>typeof window.CashierLoyaltyCorrections?.init==='function'],['CashierReceiptDetails',()=>typeof window.CashierReceiptDetails?.quantityLabel==='function'],['loyalty-init',()=>loyaltyPurchaseInitialized&&loyaltyCorrectionsInitialized&&!loyaltyInitFailed]])if(!test())throw Error('Обязательный модуль не готов: '+name);
  }
- function healthy(){verify();if(!window.C31UI||!document.body.classList.contains('c31-active')||!$('c31-dock')||!$('c31-card-sheet')?.contains($('loyalty-panel'))||document.querySelectorAll('.k-sec').length!==5)throw Error('Сборка интерфейса C3.2 не завершена');for(const el of required())if(!el.dataset.bootLoaded||el.tagName==='LINK'&&(!el.sheet||el.disabled))throw Error('Ресурс не готов: '+path(el.src||el.href));}
+ function healthy(){verify();if(!$('anikina-document-end'))throw Error('Страница загружена не полностью');if(!window.C31UI||!document.body.classList.contains('c31-active')||!$('c31-dock')||!$('c31-card-sheet')?.contains($('loyalty-panel'))||document.querySelectorAll('.k-sec').length!==5)throw Error('Сборка интерфейса C3.2 не завершена');for(const el of required())if(!el.dataset.bootLoaded||el.tagName==='LINK'&&(!el.sheet||el.disabled||el.media!=='all'))throw Error('Ресурс не готов: '+path(el.src||el.href));}
  function restore(){
   const raw=localStorage.getItem(KEY);if(!raw)return;const s=JSON.parse(raw);
   if(s?.schema!==1||s.point!=='anikina'||!s.cart||typeof s.cart!=='object'||Array.isArray(s.cart)||Object.entries(s.cart).some(([n,q])=>!n||!Number.isSafeInteger(q)||q<0))throw Error('Сохранённый черновик требует проверки; данные не удалены');
@@ -55,7 +168,32 @@ html:not([data-cashier-boot="ready"]) .app{visibility:hidden!important;opacity:0
   if(window.CashierLoyaltyCorrections)CashierLoyaltyCorrections.cancelEdit();
   resetForm();save();showToast('Черновик сброшен. Проведённые чеки не изменены.');return true;
  }
- function finish(){if(state==='error'||!ui||!native||document.readyState==='loading'||required().some(el=>!el.dataset.bootLoaded))return;try{healthy();if(!attached){restore();const original=updateCart;updateCart=function(...a){const result=original(...a);if(attached)save();return result;};attached=true;}state='ready';wasReady=true;render();recoveryNotice();save();}catch(e){fail('ready-check',e);}}
+ // Release styles without blocking the first paint. No operation until all sheets are applied.
+ let intro=null,checking=false,styled=false;
+ function loaded(el){
+  if(el.dataset.bootLoaded||state!=='loading')return;
+  el.dataset.bootLoaded='true';
+  if(el.tagName==='LINK')el.media='all';
+  finish();
+ }
+ function whenStyled(fn){intro=fn;finish();}
+ function stylesReady(){
+  if(!styled){
+   const links=document.querySelectorAll('link[data-boot-resource]');
+   if(links.length!==11||Array.from(links).some(el=>!el.dataset.bootLoaded||el.media!=='all'||!el.sheet||el.disabled))return false;
+   if(!getComputedStyle(root).getPropertyValue('--k-ink').trim()){
+    if(!checking){checking=true;setTimeout(()=>{checking=false;finish();},35);}
+    return false;
+   }
+   styled=true;start.record('styles');
+  }
+  if(intro){
+   const show=intro;intro=null;
+   if(performance.now()<5000&&!document.hidden)show();
+  }
+  return true;
+ }
+ function finish(){if(state!=='loading'||!stylesReady()||!ui||!native||document.readyState==='loading'||required().some(el=>!el.dataset.bootLoaded))return;try{healthy();if(!attached){restore();const original=updateCart;updateCart=function(...a){const result=original(...a);if(attached)save();return result;};attached=true;}state='ready';wasReady=true;render();recoveryNotice();save();}catch(e){fail('ready-check',e);}}
  function preflight(build){if(state==='error')return false;try{if(build!==BUILD||!native)throw Error('Несовместимая последовательность запуска');verify();return true;}catch(e){fail('preflight',e);return false;}}
  function canOperate(){
   if(state!=='ready')return false;
@@ -69,34 +207,29 @@ html:not([data-cashier-boot="ready"]) .app{visibility:hidden!important;opacity:0
   return true;
  }
  function resume(){if(state==='ready'){try{healthy();}catch(e){fail('resume-check',e);}}else finish();}
- function inFlight(){try{return closeCheckInFlight||window.C31UI?.state.busy;}catch(_){return false;}}
- let retrying=false;async function retry(){if(retrying)return;if(inFlight()){const message=$('cashier-boot-message');message.textContent='Операция ещё выполняется. Дождитесь её результата; повторная загрузка сейчас заблокирована.';return;}if(!save()){render();$('cashier-boot-message').textContent='Не удалось сохранить черновик. Перезагрузка заблокирована, чтобы не потерять чек. Не очищайте данные; сообщите владельцу код ошибки.';return;}retrying=true;$('cashier-boot-retry').disabled=true;let resource='';try{const url=new URL(location.href);url.searchParams.set('boot-retry',String(Date.now()));resource=url.href;const htmlAbort=new AbortController(),htmlTimer=setTimeout(()=>htmlAbort.abort(),20000);let fresh,htmlText;try{fresh=await fetch(url.href,{cache:'reload',credentials:'same-origin',signal:htmlAbort.signal});if(!fresh.ok)throw Error('HTTP '+fresh.status);htmlText=await fresh.text();}finally{clearTimeout(htmlTimer);}const html=new DOMParser().parseFromString(htmlText,'text/html'),assets=[...html.querySelectorAll('[data-boot-resource]')];if(!html.getElementById('anikina-boot-controller')||html.documentElement.dataset.cashierBoot!=='loading'||assets.length<1||assets.length>40)throw Error('Свежий документ не содержит безопасного запуска');for(const el of assets){const raw=el.getAttribute('src')||el.getAttribute('href'),asset=new URL(raw,url);if(asset.origin!==location.origin||!/^sha384-[A-Za-z0-9+/=]+$/.test(el.integrity))throw Error('Некорректный manifest ресурсов');if(el.tagName==='SCRIPT')el.src=asset.href;else if(el.tagName==='LINK')el.href=asset.href;else throw Error('Неизвестный ресурс');}await Promise.all(assets.map(async el=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(el.src||el.href,{cache:'reload',integrity:el.integrity,credentials:'same-origin',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);}catch(error){resource=el.src||el.href;throw error;}finally{clearTimeout(timer);}}));if(inFlight()||!save())throw Error('Повторная загрузка отложена: сохранение чека не завершено');location.replace(url.href);}catch(error){fail('retry-resource',error,resource);}finally{retrying=false;$('cashier-boot-retry').disabled=false;}}
- window.AnikinaBoot=Object.freeze({build:RELEASE,preflight,canOperate,discardDraft,fail,nativeReady(){native=true;},uiReady(build){if(build!==BUILD)return fail('version',Error('Версии интерфейса и запуска не совпали'));ui=true;finish();},resourceReady(el){el.dataset.bootLoaded='true';finish();},resourceFailed(el){fail('resource',Error('Не удалось загрузить или проверить целостность ресурса'),el.src||el.href);},get state(){return state;},get diagnostics(){return records.map(x=>({...x}));}});
+ function inFlight(){
+  if(!native&&!wasReady)return false;
+  try{return pending()||operationRetryInFlight||deleteSubmitting||!!document.querySelector('#sbp-create:disabled,#sbp-cancel:disabled,#sbp-hide:disabled');}catch(_){return true;}
+ }
+ let retrying=false;async function retry(){if(retrying||state!=='error')return;if(inFlight()){const message=$('cashier-boot-message');message.textContent='Операция ещё выполняется. Дождитесь её результата; повторная загрузка сейчас заблокирована.';return;}if(!save()){render();$('cashier-boot-message').textContent='Не удалось сохранить черновик. Перезагрузка заблокирована, чтобы не потерять чек. Не очищайте данные; сообщите владельцу код ошибки.';return;}retrying=true;$('cashier-boot-retry').disabled=true;let resource='';try{const url=new URL(location.href);url.searchParams.set('boot-retry',String(Date.now()));resource=url.href;const htmlAbort=new AbortController(),htmlTimer=setTimeout(()=>htmlAbort.abort(),20000);let fresh,htmlText;try{fresh=await fetch(url.href,{cache:'reload',credentials:'same-origin',signal:htmlAbort.signal});if(!fresh.ok)throw Error('HTTP '+fresh.status);htmlText=await fresh.text();}finally{clearTimeout(htmlTimer);}const html=new DOMParser().parseFromString(htmlText,'text/html'),assets=[...html.querySelectorAll('[data-boot-resource]')];if(!htmlText.trimEnd().endsWith('</html>')||!html.getElementById('anikina-boot-controller')||html.documentElement.dataset.cashierBoot!=='loading'||assets.length<1||assets.length>40)throw Error('Свежий документ не содержит безопасного запуска');for(const el of assets){const raw=el.getAttribute('src')||el.getAttribute('href'),asset=new URL(raw,url);if(asset.origin!==location.origin||!/^sha384-[A-Za-z0-9+/=]+$/.test(el.integrity))throw Error('Некорректный manifest ресурсов');if(el.tagName==='SCRIPT')el.src=asset.href;else if(el.tagName==='LINK')el.href=asset.href;else throw Error('Неизвестный ресурс');}await Promise.all(assets.map(async el=>{const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),20000);try{const response=await fetch(el.src||el.href,{cache:'reload',integrity:el.integrity,credentials:'same-origin',signal:controller.signal});if(!response.ok)throw Error('HTTP '+response.status);await response.arrayBuffer();}catch(error){resource=el.src||el.href;throw error;}finally{clearTimeout(timer);}}));if(inFlight()||!save())throw Error('Повторная загрузка отложена: сохранение чека не завершено');location.replace(url.href);}catch(error){fail('retry-resource',error,resource);}finally{retrying=false;$('cashier-boot-retry').disabled=false;}}
+ window.AnikinaBoot=Object.freeze({build:RELEASE,whenStyled,preflight,canOperate,discardDraft,fail,nativeReady(){native=true;},uiReady(build){if(build!==BUILD)return fail('version',Error('Версии интерфейса и запуска не совпали'));ui=true;finish();},resourceReady:loaded,resourceFailed(el){fail('resource',Error('Не удалось загрузить или проверить целостность ресурса'),el.src||el.href);},get state(){return state;},get diagnostics(){return records.map(x=>({...x}));}});
  for(const type of ['click','pointerdown','keydown','submit'])document.addEventListener(type,e=>{if(state!=='ready'&&e.target.closest?.('.app')){e.preventDefault();e.stopImmediatePropagation();}},true);
  document.addEventListener('click',e=>{if(e.target.closest('#cashier-boot-retry'))retry();if(e.target.closest('#cashier-boot-copy')){const text=JSON.stringify(records,null,2);if(navigator.clipboard)navigator.clipboard.writeText(text).catch(()=>{});}},true);
  document.addEventListener('input',()=>{if(state==='ready')save();},true);document.addEventListener('change',()=>{if(state==='ready')save();},true);
  window.addEventListener('error',e=>{const el=e.target;if(el?.matches?.('[data-boot-resource]'))return fail('resource',Error('Не удалось загрузить или проверить целостность ресурса'),el.src||el.href);if(e instanceof ErrorEvent)fail('exception',e.error||Error(e.message),e.filename,e.lineno,e.colno);},true);
  window.addEventListener('unhandledrejection',e=>fail('unhandled-rejection',e.reason instanceof Error?e.reason:Error('Необработанная ошибка запуска')));
- window.addEventListener('load',e=>{const el=e.target;if(el?.matches?.('[data-boot-resource]')){el.dataset.bootLoaded='true';finish();}},true);
- document.addEventListener('DOMContentLoaded',()=>{render();finish();});window.addEventListener('pageshow',resume);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else resume();});window.addEventListener('pagehide',save);
+ window.addEventListener('load',e=>{const el=e.target;if(el?.matches?.('[data-boot-resource]'))loaded(el);},true);
+ document.addEventListener('DOMContentLoaded',()=>{if(!$('anikina-document-end'))return fail('document-incomplete',Error('Страница загружена не полностью'));render();finish();});window.addEventListener('pageshow',resume);document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else resume();});window.addEventListener('pagehide',save);
+ if(!start.attach())fail('document-timeout',Error('Истекло время загрузки страницы'));
  setTimeout(()=>{if(state==='loading')fail('timeout',Error('Истекло время загрузки: '+required().filter(x=>!x.dataset.bootLoaded).map(x=>path(x.src||x.href)).join(', ')));},20000);
 })();</script>
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="omoti-ui-build" content="20261010-anikina-flow">
-<meta name="omoti-c31-build" content="anikina-boot-20261015-r2">
-<title>OMOTI · Касса</title>
-<link rel="apple-touch-icon" sizes="180x180" href="Dark.png">
-<link rel="icon" type="image/png" href="Dark.png">
-<link rel="manifest" href="omoti_anikina.webmanifest">
-<meta name="theme-color" content="#1a1a1a">
-<link rel="stylesheet" href="./anikina-loyalty-v1.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-loyalty-v1.css" integrity="sha384-9Y4sblZ0p8yokB/fWc+K34sQjS/AkwmIc3SWmG74WDlGD+7eHgZwoDUSEBC/a5QV" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
-<link rel="stylesheet" href="./cashier-registration-qr-v1.css?v=anikina-boot-20261015-r1" data-boot-resource="cashier-registration-qr-v1.css" integrity="sha384-AnCTfQYw0MSA6IRHhdYSW6epT8mDWpom1RFxfG/DucFpBkCT5ajL8DElKpxZIPo1" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
-<link rel="stylesheet" href="./anikina-c31/tokens.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/tokens.css" integrity="sha384-VKeXrUzVaXjo+XvQYsG4RWeSoFzeuK7BSH2RMeFsduf9nB6DutGqUeMKmrEuDX0D" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
-<link rel="stylesheet" href="./anikina-c31/components.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/components.css" integrity="sha384-IlcAkqFL+dk4JBw064+RQsQnM9bJOr0sAWlORkxccpHJS+P0TNEmddBXe/CIHa0Z" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
-<link rel="stylesheet" href="./anikina-c31/itogi.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/itogi.css" integrity="sha384-pBAVToIjuKK2i3N43MR1J/oaDsKJLIQq26u/AgDM1BqwwEboRINjAgMyQfap6ojg" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
-<link rel="stylesheet" href="./anikina-c31/integration.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/integration.css" integrity="sha384-es+4LPUfkSwuf9UE2vqbKVa4EZsV38YlCRN1ftwKWbiJkwe1mxgZjk3ao/+4OzTR" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
-<link rel="stylesheet" href="./anikina-c31/motion.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/motion.css" integrity="sha384-cPMltl+jFO31YINfcgschGwu5om80GNyZuFL9evVLoq7NkO11c7yBasxLc32DymI" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" media="print" href="./anikina-loyalty-v1.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-loyalty-v1.css" integrity="sha384-9Y4sblZ0p8yokB/fWc+K34sQjS/AkwmIc3SWmG74WDlGD+7eHgZwoDUSEBC/a5QV" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./cashier-registration-qr-v1.css?v=anikina-boot-20261015-r1" data-boot-resource="cashier-registration-qr-v1.css" integrity="sha384-AnCTfQYw0MSA6IRHhdYSW6epT8mDWpom1RFxfG/DucFpBkCT5ajL8DElKpxZIPo1" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./anikina-c31/tokens.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/tokens.css" integrity="sha384-VKeXrUzVaXjo+XvQYsG4RWeSoFzeuK7BSH2RMeFsduf9nB6DutGqUeMKmrEuDX0D" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./anikina-c31/components.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/components.css" integrity="sha384-IlcAkqFL+dk4JBw064+RQsQnM9bJOr0sAWlORkxccpHJS+P0TNEmddBXe/CIHa0Z" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./anikina-c31/itogi.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/itogi.css" integrity="sha384-pBAVToIjuKK2i3N43MR1J/oaDsKJLIQq26u/AgDM1BqwwEboRINjAgMyQfap6ojg" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./anikina-c31/integration.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/integration.css" integrity="sha384-es+4LPUfkSwuf9UE2vqbKVa4EZsV38YlCRN1ftwKWbiJkwe1mxgZjk3ao/+4OzTR" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./anikina-c31/motion.css?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/motion.css" integrity="sha384-cPMltl+jFO31YINfcgschGwu5om80GNyZuFL9evVLoq7NkO11c7yBasxLc32DymI" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 :root{--bg:#f7f6f2;--card:#fff;--text:#1a1a1a;--muted:#888;--border:#e0ddd6;--accent:#1a1a1a;--accent-fg:#fff;--gold:#d3aa4f;--radius:16px;--success-bg:#edf8ef;--success-border:#cfe5d3;--success-text:#234b2b;--danger:#d95555}
@@ -162,15 +295,14 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 .loyalty.is-unconfirmed{border-color:#d5b774;background:#fff8e9}.loyalty.is-unconfirmed .loyalty-card-title,.loyalty.is-unconfirmed #loyalty-card-summary{color:#705014}.loyalty.is-unconfirmed .loyalty-card-title{font-size:14px;line-height:1.45}.loyalty.is-unconfirmed #loyalty-card-summary{font-size:14px}.loyalty-correction[hidden],.loyalty-correction [hidden]{display:none!important}
 #loyalty-card-balance{font-size:16px;line-height:1.5;color:#514c44}#loyalty-load-note,#seller-context{color:#514c44}
 </style>
-<link rel="stylesheet" href="./releases/20261020-recovery-r1/recovery.css?v=20261020-r1" data-boot-resource="cashier-recovery.css" integrity="sha384-3viTPr0iktPW01507LiiQ4iOxuPoGaTvvxfKW2dhLw864OfvePnVbeCy7QX60AIU" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
-<link rel="stylesheet" href="./releases/20261127-sbp-history-r4/sbp-link.css?v=20261127-r4" integrity="sha384-oMd1jzobD2MwDgtJYtOg94agWjLzRcGO0Rw154VYSEo9VszhM7/wgLP9MOFVINH2" crossorigin="anonymous">
-<link rel="stylesheet" href="./releases/20261022-standard-edit-r1/editor.css?v=20261022-r1" data-boot-resource="cashier-card-edit.css" integrity="sha384-0Y7tTY8Bw5x9B2MkQ6lSkOrZXWdjVc7hDc/UgOYlKIV3KrPETqTcY92QK3RCqOQi" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./releases/20261020-recovery-r1/recovery.css?v=20261020-r1" data-boot-resource="cashier-recovery.css" integrity="sha384-3viTPr0iktPW01507LiiQ4iOxuPoGaTvvxfKW2dhLw864OfvePnVbeCy7QX60AIU" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./releases/20261127-sbp-history-r4/sbp-link.css?v=20261127-r4" data-boot-resource="sbp-link.css" integrity="sha384-oMd1jzobD2MwDgtJYtOg94agWjLzRcGO0Rw154VYSEo9VszhM7/wgLP9MOFVINH2" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
+<link rel="stylesheet" media="print" href="./releases/20261022-standard-edit-r1/editor.css?v=20261022-r1" data-boot-resource="cashier-card-edit.css" integrity="sha384-0Y7tTY8Bw5x9B2MkQ6lSkOrZXWdjVc7hDc/UgOYlKIV3KrPETqTcY92QK3RCqOQi" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
 <style id="cashier-receipt-group-style">
 .cashier-item-group__head{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(64px,auto);align-items:baseline;gap:10px;padding:9px 0 7px;margin:0;border-bottom:1px solid var(--k-line,#ddd);font-size:14px;font-weight:700}.cashier-item-group__head small{font-weight:500;white-space:nowrap;color:var(--k-muted-2,#606060)}.cashier-item-group__head b{text-align:right;white-space:nowrap}.cashier-item-group+.cashier-item-group{margin-top:12px}.k-row__b .k-row__qty{flex:0 1 auto;white-space:normal;text-align:right;overflow-wrap:anywhere}.k-row__b .k-row__who{min-width:0}.k-kpi small{white-space:normal}
 </style>
-<link rel="stylesheet" href="./releases/20261127-receipt-layout-r2/receipt.css" integrity="sha384-4RIVY9xsqP7+iwP4ijQCLlvRCqweQboGrulnnXR0SRXvWCEDcviBQBo7TYQvHEUY" crossorigin="anonymous">
+<link rel="stylesheet" media="print" href="./releases/20261127-receipt-layout-r2/receipt.css" data-boot-resource="receipt.css" integrity="sha384-4RIVY9xsqP7+iwP4ijQCLlvRCqweQboGrulnnXR0SRXvWCEDcviBQBo7TYQvHEUY" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)">
 <!-- anikina-intro:start -->
-<meta name="omoti-anikina-intro" content="receipt-ink-20261212-r1">
 <style id="anikina-intro-style">
 #anikina-intro[hidden],#anikina-intro span[hidden],html[data-cashier-boot="error"] #anikina-intro{display:none!important}
 #anikina-intro{position:fixed;inset:0;z-index:100000;width:100%;height:100%;padding:0;margin:0;border:0;border-radius:0;background:var(--k-bg,#f6f5f1);color:var(--k-ink,#121212);font:500 14px var(--k-font,Geologica,system-ui,sans-serif);text-align:center;appearance:none;-webkit-appearance:none;isolation:isolate;overflow:hidden;touch-action:manipulation;cursor:pointer;animation:anikina-intro-safe 1ms linear 3549ms forwards}
@@ -181,9 +313,6 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 @media(prefers-reduced-motion:reduce){#anikina-intro{animation:none}html[data-cashier-boot="ready"] #anikina-intro{display:none}}
 </style>
 <!-- anikina-intro:end -->
-</head>
-<body>
-<section id="cashier-boot" role="status" aria-live="polite"><div><h1 id="cashier-boot-title">Запускаем кассу</h1><p id="cashier-boot-message">Проверяем интерфейс C3.2 и обязательные кассовые модули.</p><button id="cashier-boot-retry" type="button" hidden>Повторить загрузку</button><details><summary>Диагностика запуска</summary><pre id="cashier-boot-diagnostic"></pre><button id="cashier-boot-copy" type="button">Скопировать диагностику</button></details><noscript><p>Для запуска кассы нужен JavaScript. Продажи заблокированы.</p><a href="./omoti_anikina.html">Повторить загрузку</a></noscript></div></section>
 <!-- anikina-intro:start -->
 <button id="anikina-intro" type="button" aria-label="ОМОТИ Аникина. Пропустить заставку" hidden>
   <span aria-hidden="true"><strong>ОМОТИ Аникина</strong>Запускаем кассу</span>
@@ -191,7 +320,7 @@ body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-s
 </button>
 <script id="anikina-intro-init">
 /* Receipt intro is optional. Only the cashier boot process can make the app ready. */
-(()=>{
+window.AnikinaBoot.whenStyled(()=>{
 'use strict';
 const q=selector=>document.querySelector(selector);
 const root=document.documentElement,layer=q('#anikina-intro');
@@ -643,7 +772,7 @@ function flash(t){
  }
  brand.decode().then(start,dismiss).catch(dismiss);
 }catch(_){dismiss()}
-})();
+});
 
 </script>
 <!-- anikina-intro:end -->
@@ -1227,5 +1356,6 @@ window.AnikinaBoot?.nativeReady();
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261027-sbp-link-r1/qrcode-generator-1.4.4.min.js?v=1.4.4" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" defer></script>
 <script src="./releases/20261127-sbp-history-r4/sbp-link.js?v=20261127-r4" integrity="sha384-H7EfqzEIWd6i8VYjeLM3MmyspuoMCVLkhXv+7S1IHgYX79pHV8pmUZb+ZVYmB6bn" crossorigin="anonymous" defer></script>
+<span id="anikina-document-end" hidden></span>
 </body>
 </html>
