@@ -1417,7 +1417,7 @@ window.AnikinaBoot?.nativeReady();
 <script src="./anikina-c31/motion.js?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/anikina-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="anikina-c31/itogi.js" integrity="sha384-GkIndXWGr0Izu61mqxR26MZo7UpxncmtXv4DilXrN0AxAUFk26LZJeK/oLkigfzV" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script async src="./kassa-feedback/v2/feedback.js?v=20261021-r2" integrity="sha384-2B5DEgZvndM9GGYyBOL/Z5L/eJxoUzO7Vru3ejjOEhGV7vs5v0pxCnwiaHZmoME+" crossorigin="anonymous" onload="document.dispatchEvent(new Event('kassa-feedback-ready'))"></script>
-<script src="./releases/20261213-anikina-preorders-r1/anikina-interface.js?v=20261213-anikina-preorders-r1" data-boot-resource="anikina-c31/interface.js" integrity="sha384-9K17woV+AEPCvm2a2friWGYhzLhk/Vbdqb40e1w3bn1J/3BRVtdcilJpeoFw09oS" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
+<script src="./releases/20261213-cashier-preorder-flow-r1/anikina-interface.js?v=20261213-cashier-preorder-flow-r1" data-boot-resource="anikina-c31/interface.js" integrity="sha384-SZRRYIIdd/EVB+tIe0MLuwkEEdyS6HNJhBvo6f2hlrw10NFpAUJWKY1nY1Ag7ePa" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261027-sbp-link-r1/qrcode-generator-1.4.4.min.js?v=1.4.4" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" defer></script>
 <script src="./releases/20261127-sbp-history-r4/sbp-link.js?v=20261127-r4" integrity="sha384-H7EfqzEIWd6i8VYjeLM3MmyspuoMCVLkhXv+7S1IHgYX79pHV8pmUZb+ZVYmB6bn" crossorigin="anonymous" defer></script>
@@ -1644,6 +1644,49 @@ window.AnikinaBoot?.nativeReady();
 }
 #po-modal[aria-busy] .po-sheet{opacity:.75}
 
+
+/* Only the Orders tab, receipt and checkout sheet. Native sale dock remains untouched. */
+#c31-dock #po-tab #po-count {
+  position:absolute;left:calc(50% + 10px);top:0;box-sizing:border-box;
+  min-width:16px;height:16px;padding:0 3px;
+  font:700 11px/16px var(--k-font);font-variant-numeric:tabular-nums;
+  background:var(--k-amber);color:var(--k-ink);text-align:center;
+  border-radius:12px;pointer-events:none;
+}
+#c31-dock #po-tab #po-count:is([data-stale],[data-empty]){
+  background:var(--k-dock-off-bg);color:var(--k-dock-sub-text)
+}
+#po-scroll .po-step-back{
+  min-height:42px;width:auto;max-width:100%;margin-top:8px;
+  padding:0 12px 0 8px;gap:3px;font-size:13px;
+}
+#po-scroll .po-other{margin-bottom:10px}
+#po-scroll .po-other .po-light{background:var(--k-surface)}
+#po-modal .po-checkout .po-body{padding-top:6px;min-height:0}
+#po-modal .po-checkout .po-footer{border:0;padding:0}
+#po-modal .po-checkout .po-error{margin-inline:var(--k-gutter)}
+#po-modal .po-checkout-dock{
+  background:var(--k-dock);color:var(--k-dock-text);
+  border-radius:var(--k-dock-r) var(--k-dock-r) 0 0;
+  padding:var(--k-dock-pad-top) var(--k-dock-pad-x) var(--k-dock-pad-bottom);
+  display:grid;gap:var(--k-dock-gap);
+}
+#po-modal .po-checkout-sum{padding:0 4px;font-weight:600}
+#po-modal .po-checkout-sum strong{font:var(--k-fw-sum) var(--k-fs-sum)/1.15 var(--k-font);letter-spacing:-.02em}
+#po-modal .po-methods{grid-template-columns:repeat(3,minmax(0,1fr))}
+#po-modal .po-transfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--k-gap)}
+#po-modal .po-checkout-dock button{min-width:0;min-height:44px;font-family:var(--k-font);cursor:pointer;touch-action:manipulation}
+#po-modal .po-checkout-dock .k-pay{padding:0 3px}
+#po-modal .po-checkout-dock .k-pay[aria-pressed=true]{color:var(--k-amber);box-shadow:inset 0 0 0 1.5px currentColor}
+#po-modal .po-checkout-dock .k-close{white-space:normal;line-height:1.15;text-align:center;padding:0 6px}
+#po-modal .po-checkout-dock .k-close:disabled{
+  cursor:default;background:var(--k-dock-off-bg);color:var(--k-dock-muted);
+}
+#po-modal .po-checkout-dock .k-chosen{padding:0 10px}
+#po-modal .po-checkout-dock button:active:not(:disabled){opacity:.75}
+@media(max-width:360px){
+  #po-modal .po-checkout-dock button{font-size:13px}
+}
 </style>
 <span id="anikina-document-end" hidden></span>
 </body>

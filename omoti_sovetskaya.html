@@ -1537,7 +1537,7 @@ window.PointsBoot?.nativeReady();
 <script src="cashier-notices-client.js" data-point="sovetskaya" data-page="omoti_sovetskaya.html" data-boot-resource="cashier-notices-client.js" integrity="sha384-mK1UvA1s/e2LdzZ261ZHBehBl3zULByJJAo0wqhevqckc8jv8TlxD8sJne4IGkEo" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./points-ui/c32-base/motion.js?v=points-c32-20261015-r2" data-boot-resource="points-ui/c32-base/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/points-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="points-ui/points-itogi.js" integrity="sha384-RQZdRgMqzkTQzD+qBL/qmdAK4TGWkrtK7w7HvLvwNLhSIqCcNEAutn+NPnAxa22H" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
-<script src="./releases/20261213-points-preorders-r1/points-interface.js?v=20261213-points-preorders-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-gYVlmCP3fQKmpULOd/n09y2VBIDKSuldzFOo3FTPaf2eKqZr+Fpom5s7AI+rhdvn" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
+<script src="./releases/20261213-cashier-preorder-flow-r1/points-interface.js?v=20261213-cashier-preorder-flow-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-oZ27wp7YZiUgh0lfebfJWpzgAPHRChNVa5QfMLmuxfiPMjSAEnQ55ehKpY3V9ezv" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <style id="points-preorders">
 /* Советская и Новогодняя · Предзаказы */
@@ -1669,6 +1669,49 @@ window.PointsBoot?.nativeReady();
 }
 #po-modal[aria-busy] .po-sheet{opacity:.75}
 
+
+/* Only the Orders tab, receipt and checkout sheet. Native sale dock remains untouched. */
+#c31-dock #po-tab #po-count {
+  position:absolute;left:calc(50% + 10px);top:0;box-sizing:border-box;
+  min-width:16px;height:16px;padding:0 3px;
+  font:700 11px/16px var(--k-font);font-variant-numeric:tabular-nums;
+  background:var(--k-amber);color:var(--k-ink);text-align:center;
+  border-radius:12px;pointer-events:none;
+}
+#c31-dock #po-tab #po-count:is([data-stale],[data-empty]){
+  background:var(--k-dock-off-bg);color:var(--k-dock-sub-text)
+}
+#po-scroll .po-step-back{
+  min-height:42px;width:auto;max-width:100%;margin-top:8px;
+  padding:0 12px 0 8px;gap:3px;font-size:13px;
+}
+#po-scroll .po-other{margin-bottom:10px}
+#po-scroll .po-other .po-light{background:var(--k-surface)}
+#po-modal .po-checkout .po-body{padding-top:6px;min-height:0}
+#po-modal .po-checkout .po-footer{border:0;padding:0}
+#po-modal .po-checkout .po-error{margin-inline:var(--k-gutter)}
+#po-modal .po-checkout-dock{
+  background:var(--k-dock);color:var(--k-dock-text);
+  border-radius:var(--k-dock-r) var(--k-dock-r) 0 0;
+  padding:var(--k-dock-pad-top) var(--k-dock-pad-x) var(--k-dock-pad-bottom);
+  display:grid;gap:var(--k-dock-gap);
+}
+#po-modal .po-checkout-sum{padding:0 4px;font-weight:600}
+#po-modal .po-checkout-sum strong{font:var(--k-fw-sum) var(--k-fs-sum)/1.15 var(--k-font);letter-spacing:-.02em}
+#po-modal .po-methods{grid-template-columns:repeat(3,minmax(0,1fr))}
+#po-modal .po-transfer{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--k-gap)}
+#po-modal .po-checkout-dock button{min-width:0;min-height:44px;font-family:var(--k-font);cursor:pointer;touch-action:manipulation}
+#po-modal .po-checkout-dock .k-pay{padding:0 3px}
+#po-modal .po-checkout-dock .k-pay[aria-pressed=true]{color:var(--k-amber);box-shadow:inset 0 0 0 1.5px currentColor}
+#po-modal .po-checkout-dock .k-close{white-space:normal;line-height:1.15;text-align:center;padding:0 6px}
+#po-modal .po-checkout-dock .k-close:disabled{
+  cursor:default;background:var(--k-dock-off-bg);color:var(--k-dock-muted);
+}
+#po-modal .po-checkout-dock .k-chosen{padding:0 10px}
+#po-modal .po-checkout-dock button:active:not(:disabled){opacity:.75}
+@media(max-width:360px){
+  #po-modal .po-checkout-dock button{font-size:13px}
+}
 </style>
 <span id="points-document-end" hidden></span>
 </body>
