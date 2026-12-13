@@ -1448,7 +1448,7 @@ window.PointsBoot?.nativeReady();
 <script src="cashier-notices-client.js" data-point="novogodnyaya" data-page="omoti_kassa.html" data-boot-resource="cashier-notices-client.js" integrity="sha384-mK1UvA1s/e2LdzZ261ZHBehBl3zULByJJAo0wqhevqckc8jv8TlxD8sJne4IGkEo" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./points-ui/c32-base/motion.js?v=points-c32-20261015-r2" data-boot-resource="points-ui/c32-base/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/points-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="points-ui/points-itogi.js" integrity="sha384-RQZdRgMqzkTQzD+qBL/qmdAK4TGWkrtK7w7HvLvwNLhSIqCcNEAutn+NPnAxa22H" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
-<script src="./releases/20261213-cashier-preorder-direct-r1/points-interface.js?v=20261213-cashier-preorder-direct-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-g8XZden+bv9uB9ul+7KEO/MCEdFHiw963GzRxhn+hz1QO6U6EnIk4nPNZk4xjLcS" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
+<script src="./releases/20261214-cashier-orders-card-r1/points-interface.js?v=20261214-cashier-orders-card-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-d0yo5E5jmCUoB0aCq16A4En4MolxoXLXKU+80ck/2RJfO+WmpckB3M8JPJvGmO0q" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <style id="points-preorders">
 /* Советская и Новогодняя · Предзаказы */
@@ -1677,6 +1677,71 @@ window.PointsBoot?.nativeReady();
  #po-scroll .po-ticket-sub,#po-scroll .po-ticket-sub b{font-size:13px}
  #po-scroll .po-ticket-sub>span:last-child{font-size:12px}
 }
+
+/* C3.2 active order groups. Original archive remains independent. */
+#po-scroll .po-heading button{flex:none;white-space:nowrap}
+#po-scroll .po-context{color:var(--k-muted);min-height:44px;margin:6px 4px 0;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:500;gap:6px}
+#po-scroll .po-context .po-sort{display:inline-flex;align-items:center;gap:6px;min-height:44px;color:var(--k-ink);font-weight:600;white-space:nowrap;padding:0;font-size:13px}
+#po-scroll .po-group{display:flex;align-items:baseline;gap:7px;letter-spacing:-.02em;padding:0 4px;margin:4px 0 10px;font-size:var(--k-fs-sheet-h);font-weight:700;flex-wrap:wrap}
+#po-scroll .po-group.po-after{margin-top:22px}
+#po-scroll .po-group span{font-size:var(--k-fs-body);color:var(--k-muted);font-weight:500}
+#po-scroll .po-group strong{margin-left:auto;font-size:var(--k-fs-sheet-h);letter-spacing:-.02em}
+#po-scroll .po-ticket.po-active-ticket{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:6px 8px;padding:14px;min-height:80px;text-align:left;background:var(--k-surface);border-radius:16px;width:100%;line-height:1.28}
+#po-scroll .po-slot{font-size:var(--k-fs-sheet-h);font-weight:700;letter-spacing:-.02em}
+#po-scroll .po-slot.po-unknown{color:var(--k-muted);font-size:15px;font-weight:600}
+#po-scroll .po-ticket-who{color:var(--k-muted);font-size:13px;letter-spacing:-.01em;overflow-wrap:anywhere}
+#po-scroll .po-ticket-who b{color:var(--k-ink);white-space:nowrap}
+#po-scroll .po-flag{display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:var(--k-r-ib);padding:0 12px;color:var(--k-ink);background:var(--k-amber-tile);font-weight:700;min-height:38px;white-space:nowrap;font-size:15px;letter-spacing:-.015em}
+#po-scroll .po-flag.po-done{background:var(--k-ink);color:var(--k-surface)}
+#po-scroll .po-ticket-right{grid-column:2;grid-row:1 / 3;align-self:center;justify-self:end;text-align:center}
+#po-scroll .po-ticket-right .po-only{display:block;color:var(--k-muted);font-size:var(--k-fs-small);font-weight:500;margin-top:4px}
+#po-scroll .po-active-ticket .po-ticket-note{grid-column:1/-1;margin-top:4px;line-height:1.35;align-items:flex-start;color:var(--k-ink);font-size:13px}
+#po-scroll .po-active-ticket .po-ticket-note svg{color:var(--k-muted);margin-top:2px}
+@media(max-width:359px){
+ #po-scroll .po-heading{margin:0 2px 8px;gap:4px}#po-scroll .po-heading button{padding:0 10px}
+ #po-scroll .po-active-ticket .po-ticket-note{margin-top:0;padding-top:5px}
+ #po-scroll .po-ticket.po-active-ticket{min-height:70px;padding:10px 12px;gap:4px}
+ #po-scroll .po-group{margin:2px 4px 8px;padding:0;font-size:17px}
+ #po-scroll .po-group.po-after{margin-top:14px}
+ #po-scroll .po-context{margin-top:0;font-size:12px}
+ #po-scroll .po-flag{padding:0 8px;font-size:14px}#po-scroll .po-slot{font-size:16px}
+ #po-scroll .po-ticket-who{font-size:12px}
+}
+
+
+/* This row belongs exclusively to the saved order, not the ordinary cart. */
+#screen-kassa[data-po-order] #po-bonus{
+ display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-height:44px;
+ padding:6px 10px;border:0;border-radius:var(--k-r-ib);cursor:pointer;background:var(--k-dock-btn);
+ color:var(--k-dock-sub-text);font:500 13px/1.3 var(--k-font);text-align:left;font-variant-numeric:tabular-nums
+}
+#screen-kassa[data-po-order] #po-bonus span{display:inline-flex;align-items:center;gap:6px}
+#screen-kassa[data-po-order] #po-bonus .po-result{margin-left:auto}
+#screen-kassa[data-po-order] #po-bonus b{font-size:14px;color:var(--k-dock-text);font-weight:700}
+#screen-kassa[data-po-order] #po-bonus svg,#screen-kassa[data-po-order] #po-bonus .po-action{color:var(--k-amber)}
+#screen-kassa[data-po-order] #po-bonus .po-action{font-weight:600}
+#screen-kassa[data-po-order] #po-bonus .po-warn{flex:1 0 100%;font-size:12px}
+#po-modal .po-footer [data-po=close]{margin-bottom:6px}
+#po-modal .po-card-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+#po-modal .po-card-actions button{white-space:normal;line-height:1.15;padding:6px 8px}
+#po-modal .po-late-card .po-line{min-height:44px;align-items:center;gap:6px}
+#po-modal .po-late-card .po-line b{flex:none}
+#po-modal .po-late-card .po-line span{color:var(--k-muted)}
+#po-modal .po-late-card .po-line:last-child{border-bottom:0}
+#po-modal .po-late-card input{font-variant-numeric:tabular-nums;font-size:16px}
+#po-modal .po-late-card .po-limit{text-align:left;font-size:13px;font-weight:600;min-height:44px;padding:0 10px}
+#po-modal .po-late-card .po-value{display:flex;align-items:center;gap:8px}
+#po-modal .po-late-card .po-value input{flex:1;min-width:0}
+#po-modal .po-late-card .po-value button{flex:none}
+#po-modal .po-late-card .po-bottom-note{margin-top:12px}
+#po-modal .po-footer [data-po=discard-quote]{margin-bottom:6px}
+@media(max-width:359px){
+ #screen-kassa[data-po-order] #po-bonus{font-size:12px;padding:6px 8px}
+ #screen-kassa[data-po-order] #po-bonus b{font-size:13px}
+ #screen-kassa[data-po-order] #po-bonus span{gap:4px}
+}
+
+
 </style>
 <span id="points-document-end" hidden></span>
 </body>
