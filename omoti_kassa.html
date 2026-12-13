@@ -1448,7 +1448,7 @@ window.PointsBoot?.nativeReady();
 <script src="cashier-notices-client.js" data-point="novogodnyaya" data-page="omoti_kassa.html" data-boot-resource="cashier-notices-client.js" integrity="sha384-mK1UvA1s/e2LdzZ261ZHBehBl3zULByJJAo0wqhevqckc8jv8TlxD8sJne4IGkEo" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./points-ui/c32-base/motion.js?v=points-c32-20261015-r2" data-boot-resource="points-ui/c32-base/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/points-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="points-ui/points-itogi.js" integrity="sha384-RQZdRgMqzkTQzD+qBL/qmdAK4TGWkrtK7w7HvLvwNLhSIqCcNEAutn+NPnAxa22H" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
-<script src="./releases/20261214-cashier-orders-card-r1/points-interface.js?v=20261214-cashier-orders-card-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-d0yo5E5jmCUoB0aCq16A4En4MolxoXLXKU+80ck/2RJfO+WmpckB3M8JPJvGmO0q" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
+<script src="./releases/20261214-cashier-issue-seller-r1/points-interface.js?v=20261214-cashier-issue-seller-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-iNtLWsFheblT2v00M6BYzVfTT44+mRgIgvHxi0znIaXUniyAjxr9So0PW96PuXPl" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <style id="points-preorders">
 /* Советская и Новогодняя · Предзаказы */
@@ -1741,6 +1741,37 @@ window.PointsBoot?.nativeReady();
  #screen-kassa[data-po-order] #po-bonus span{gap:4px}
 }
 
+
+
+/* C3.2 · handover only. Keep the ordinary checkout and staff selector independent. */
+#screen-kassa[data-po-order] #po-issuer{
+ display:flex;align-items:center;gap:6px;min-width:0;min-height:44px;
+ font:500 13px/1.2 var(--k-font);color:var(--k-dock-sub-text)
+}
+#po-issuer span{flex:1;min-width:0;padding-left:10px;overflow-wrap:anywhere}
+#po-issuer b{color:var(--k-dock-text);font-weight:700;font-size:14px}
+#po-issuer button{
+ display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:44px;
+ padding:6px 10px;border:0;border-radius:var(--k-r-ib);cursor:pointer;
+ font:600 13px/1.2 var(--k-font);color:var(--k-amber);background:var(--k-dock-btn)
+}
+#po-issuer [data-po=issuer-current]{max-width:48%}
+#po-issuer [data-po=issuer-current] b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#po-issuer [data-po=issuer]{flex:none}
+#po-issuer button:active{opacity:.75}
+#po-issuer button:disabled{opacity:.52}
+#po-modal .po-issuer-list{display:grid;gap:6px}
+#po-modal .po-issuer-list .po-btn{min-height:44px;justify-content:flex-start;padding:10px;gap:8px;white-space:normal;height:auto}
+#po-modal .po-issuer-list b{flex:1;min-width:0;text-align:left;overflow-wrap:anywhere}
+#po-modal .po-issuer-list small{flex:none;color:var(--k-muted)}
+#po-modal .po-issuer-list [aria-pressed=true]{background:var(--k-amber-tint);color:var(--k-ink)}
+#po-modal .po-issuer-confirm{overflow-wrap:anywhere}
+@media(max-width:359px){
+ #screen-kassa[data-po-order] #po-issuer{font-size:12px}
+ #po-issuer span{padding-left:6px}
+ #po-issuer button{padding:6px 8px;font-size:12px}
+ #po-issuer b{font-size:13px}
+}
 
 </style>
 <span id="points-document-end" hidden></span>
