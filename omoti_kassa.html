@@ -1448,7 +1448,7 @@ window.PointsBoot?.nativeReady();
 <script src="cashier-notices-client.js" data-point="novogodnyaya" data-page="omoti_kassa.html" data-boot-resource="cashier-notices-client.js" integrity="sha384-mK1UvA1s/e2LdzZ261ZHBehBl3zULByJJAo0wqhevqckc8jv8TlxD8sJne4IGkEo" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./points-ui/c32-base/motion.js?v=points-c32-20261015-r2" data-boot-resource="points-ui/c32-base/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/points-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="points-ui/points-itogi.js" integrity="sha384-RQZdRgMqzkTQzD+qBL/qmdAK4TGWkrtK7w7HvLvwNLhSIqCcNEAutn+NPnAxa22H" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
-<script src="./releases/20261213-cashier-preorder-flow-r1/points-interface.js?v=20261213-cashier-preorder-flow-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-oZ27wp7YZiUgh0lfebfJWpzgAPHRChNVa5QfMLmuxfiPMjSAEnQ55ehKpY3V9ezv" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
+<script src="./releases/20261213-cashier-preorder-direct-r1/points-interface.js?v=20261213-cashier-preorder-direct-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-g8XZden+bv9uB9ul+7KEO/MCEdFHiw963GzRxhn+hz1QO6U6EnIk4nPNZk4xjLcS" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <style id="points-preorders">
 /* Советская и Новогодняя · Предзаказы */
@@ -1622,6 +1622,60 @@ window.PointsBoot?.nativeReady();
 #po-modal .po-checkout-dock button:active:not(:disabled){opacity:.75}
 @media(max-width:360px){
   #po-modal .po-checkout-dock button{font-size:13px}
+}
+/* Выдача предзаказов. Визуальные переменные текущей кассы. */
+#po-scroll .po-tickets{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+#po-scroll .po-ticket{display:block;width:100%;margin:0;text-align:left;background:var(--k-surface);border-radius:16px;line-height:1.32;font-size:13px;font-weight:400;font-variant-numeric:tabular-nums;white-space:normal;overflow-wrap:anywhere;min-width:0}
+#po-scroll .po-ticket-main,#po-scroll .po-ticket-sub{display:grid;grid-template-columns:minmax(0,1fr) max-content;gap:8px;align-items:baseline}
+#po-scroll .po-ticket-main{font-size:17px;line-height:1.2}
+#po-scroll .po-ticket-sub{color:var(--k-muted);margin-top:4px}
+#po-scroll .po-ticket-main strong{letter-spacing:-.02em;font-weight:700}
+#po-scroll .po-ticket-main .po-unknown{color:var(--k-muted);font-size:15px;font-weight:500}
+#po-scroll .po-ticket-sub b{font-size:14px;font-weight:600;color:var(--k-ink)}
+#po-scroll .po-ticket-items{display:block;color:var(--k-muted);margin-top:6px}
+#po-scroll .po-ticket-items b{font-weight:600;color:var(--k-ink)}
+#po-scroll .po-ticket-note{display:flex;align-items:flex-start;gap:6px;border-top:1px solid var(--k-line-soft);margin-top:8px;padding-top:7px;font-size:13px}
+#po-scroll .po-ticket-note svg{flex:none;margin-top:1px}
+#po-scroll .po-ticket-note span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+#po-scroll .po-more{margin-top:6px}
+#po-tools-toggle{color:var(--k-muted);font-size:13px;font-weight:500;min-height:44px;display:flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;list-style:none}
+#po-tools-toggle::-webkit-details-marker{display:none}
+#po-tools-toggle svg{transform:rotate(90deg)}
+#po-scroll .po-more[open] summary svg{transform:rotate(-90deg)}
+#po-scroll .po-more .po-tools{margin:0}
+#po-modal .po-pickup{margin-top:12px}
+#po-modal .po-pickup select{width:100%;min-width:0}
+#po-modal .po-clocks{display:flex;gap:10px}
+#po-modal .po-clocks label{flex:1;min-width:0;margin:6px 0}
+#po-modal .po-clocks input[type=time]{width:100%;min-width:0;margin-inline:0;text-align:center}
+#po-modal .po-pickup [hidden]{display:none!important}
+@media(max-width:359px){
+ #po-scroll .po-ticket-main{font-size:16px}
+ #po-scroll .po-ticket-main .po-unknown{font-size:14px}
+ #po-scroll .po-ticket-sub{font-size:12px}
+}
+#po-scroll .po-ticket-sub svg{vertical-align:-3px;margin-right:3px;stroke-width:2.4}
+
+/* Источник и бонусы предзаказа */
+#po-scroll .po-card-summary,#po-modal .po-card-summary{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:3px 8px;line-height:1.35;font-size:13px;font-weight:500;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:8px;color:var(--k-ink)}
+#po-scroll .po-card-ref,#po-modal .po-card-ref{display:inline-flex;align-items:center;gap:6px;max-width:100%;overflow-wrap:anywhere}
+.po-card-ref svg{flex-shrink:0;color:var(--k-muted)}
+#po-scroll .po-card-state,#po-modal .po-card-state{white-space:nowrap;margin-left:auto}
+#po-scroll .po-card-nil,#po-modal .po-card-nil{font-weight:400;color:var(--k-muted)}
+#po-modal .po-source-ref{font-weight:650;margin-top:7px;overflow-wrap:anywhere}
+#po-modal .po-source-field{margin-block:10px 0}
+#po-modal .po-source-field label{margin:0}
+#po-modal [data-po=move-number]{width:100%;margin:7px 0 0;white-space:normal}
+#po-modal [data-po=move-number][hidden]{display:none}
+#po-direct [data-po=info] b.po-order-identity{white-space:normal;overflow-wrap:anywhere}
+#po-direct [data-po=info] small.po-active-card{display:block;white-space:normal;overflow:visible;overflow-wrap:anywhere}
+#po-scroll .po-ticket-sub>span:first-child{min-width:0}
+#po-scroll .po-ticket-sub>span:last-child{white-space:nowrap}
+#po-scroll .po-ticket-sub{font-size:14px}
+#po-scroll .po-ticket-sub>span:last-child{font-size:13px}
+@media(max-width:359px){
+ #po-scroll .po-ticket-sub,#po-scroll .po-ticket-sub b{font-size:13px}
+ #po-scroll .po-ticket-sub>span:last-child{font-size:12px}
 }
 </style>
 <span id="points-document-end" hidden></span>
