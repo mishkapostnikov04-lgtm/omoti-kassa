@@ -30,13 +30,26 @@ const cachedStart=startHtml.replace('<html lang="ru"','<html data-local-start la
  // its original 10s watchdog. The local fallback must outlive both attempts.
  .replace("problem('document-timeout'),10000","problem('document-timeout'),19000")
  .replace("slow=setTimeout(status,Math.max(0,5000-performance.now()))","slow=setTimeout(status,Math.max(1,5010-performance.now()))");
+// A recovery is a continuation, never a new receipt animation. Select it
+// before the page consumes a-retry and cleans the address bar. Only the
+// optional intro is omitted. Startup guards and network HTML stay identical.
+const recoveryStart=cachedStart.slice(0,cachedStart.indexOf('<!-- anikina-intro:start -->'))+
+ '<script>document.documentElement.dataset.bootStatus="";document.getElementById("cashier-boot-title").textContent="Повторяем загрузку…";AnikinaStart.record("reconnect")</script>';
 const end='</body></html>';
 const startHeaders={'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
 function failure(error){
  const reason=['document-incomplete','document-http','document-timeout'].includes(error.message)?error.message:'document-network';
  // The worker has already handled the transient failure. Never schedule
  // another reload on the page. A genuinely offline device can signal online.
- return '<script>AnikinaStart.problem('+JSON.stringify(reason)+',false)</script>'+end;
+ const explanation={
+   'document-timeout':'Страница не успела загрузиться.',
+   'document-http':'Сайт кассы временно недоступен.',
+   'document-incomplete':'Страница загрузилась не полностью.',
+   'document-network':'Не удалось получить страницу кассы.'
+ }[reason];
+ return '<script>AnikinaStart.problem('+JSON.stringify(reason)+',false);'+
+   'if(navigator.onLine!==false)document.getElementById("cashier-boot-message").textContent='+
+   JSON.stringify(explanation+' Данные кассы не очищались.')+'</script>'+end;
 }
 async function download(url,abort){
  let timer;
@@ -58,11 +71,13 @@ async function download(url,abort){
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
  if(request.mode!=='navigate'||request.method!=='GET'||url.origin!==cashierDocument.origin||url.pathname!==cashierDocument.pathname)return;
+ const reconnect=url.searchParams.has('a-retry');
+ const opening=reconnect?recoveryStart:cachedStart;
  const direct=url.searchParams.has('a-direct')||typeof ReadableStream==='undefined'||typeof TextEncoder==='undefined';
  // A direct fallback must not wait behind a second fetch with a blank screen.
  if(direct){
-   event.respondWith(download(url,new AbortController()).then(html=>new Response(html,{headers:startHeaders}),
-     error=>new Response(cachedStart+failure(error),{status:503,headers:startHeaders})));
+   event.respondWith(download(url,new AbortController()).then(html=>new Response(reconnect&&html.startsWith(startHtml)?recoveryStart+html.slice(startHtml.length):html,{headers:startHeaders}),
+     error=>new Response(opening+failure(error),{status:503,headers:startHeaders})));
    return;
  }
  const encoder=new TextEncoder();
@@ -70,7 +85,8 @@ self.addEventListener('fetch',event=>{
  const stream=new ReadableStream({
    start(controller){
      const write=chunk=>{if(!cancelled)controller.enqueue(encoder.encode(chunk));};
-     write(cachedStart);
+     write(opening);
+     const started=Date.now();
      finished=(async()=>{
        for(let attempt=0;!cancelled;attempt++){
          abort=new AbortController();
@@ -78,13 +94,16 @@ self.addEventListener('fetch',event=>{
          try{html=await download(url,abort);}
          catch(error){
            if(cancelled)return;
-           if(attempt||url.searchParams.has('a-retry')||url.searchParams.has('boot-retry')||self.navigator?.onLine===false){
+           if(attempt||reconnect||url.searchParams.has('boot-retry')||self.navigator?.onLine===false){
              write(failure(error));return;
            }
            // The prefix contains no sales code. Retry the public document
            // once in this stream, without navigating or replaying the intro.
            write('<script>AnikinaStart.record("document-retry")</script>');
-           await new Promise(resolve=>setTimeout(resolve,800));
+           // An immediate failure can happen while the radio wakes. Give the
+           // one retry room to recover without slowing a successful first GET.
+           const elapsed=Math.max(0,Date.now()-started);
+           await new Promise(resolve=>setTimeout(resolve,Math.max(800,2000-elapsed)));
            continue;
          }
          if(cancelled)return;

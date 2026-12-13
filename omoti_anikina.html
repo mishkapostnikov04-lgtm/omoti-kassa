@@ -612,6 +612,19 @@ function flash(t){
 
 </script>
 <!-- anikina-intro:end -->
+<script id="anikina-continue-launch">
+// Non-worker entry and already installed r2/r3: the early script removes
+// a-retry from location. The navigation entry still has the original URL.
+(()=>{
+ const intro=document.getElementById("anikina-intro");
+ if(!intro)return;
+ try{
+   const url=performance.getEntriesByType("navigation")[0]?.name;
+   const retry=url?new URL(url).searchParams.has("a-retry"):sessionStorage.getItem("omoti_anikina_launch_v1_retried")==="1";
+   if(retry)intro.click();
+ }catch{}
+})();
+</script>
 <!-- The bytes above are the installed r2 printer. Keep them stable across cashier updates. -->
 <template id="anikina-startup-images">
 <link rel="apple-touch-startup-image" href="./anikina-launch/640x1136-ink-r1.png" media="screen and (device-width: 320px) and (device-height: 568px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
@@ -652,7 +665,7 @@ function flash(t){
 <script id="anikina-boot-controller">/* Anikina startup supervisor. No pricing, API transport, queue or bonus ownership. */
 (() => {
  'use strict';
- const BUILD='anikina-boot-20261015-r1',RELEASE='anikina-launch-20261213-r3',KEY='omoti_anikina_boot_draft_v1',DIAG='omoti_anikina_boot_diag_v1';
+ const BUILD='anikina-boot-20261015-r1',RELEASE='anikina-launch-20261213-r4',KEY='omoti_anikina_boot_draft_v1',DIAG='omoti_anikina_boot_diag_v1';
  const root=document.documentElement;let state='loading',ui=false,native=false,attached=false,restored=false,wasReady=false,needsCard=false,lastIssue=null,saving=false,retained=null;
  const start=window.AnikinaStart;
  const records=[],$=id=>document.getElementById(id),app=()=>document.querySelector('.app');
