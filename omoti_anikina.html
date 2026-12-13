@@ -1421,6 +1421,100 @@ window.AnikinaBoot?.nativeReady();
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261027-sbp-link-r1/qrcode-generator-1.4.4.min.js?v=1.4.4" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" defer></script>
 <script src="./releases/20261127-sbp-history-r4/sbp-link.js?v=20261127-r4" integrity="sha384-H7EfqzEIWd6i8VYjeLM3MmyspuoMCVLkhXv+7S1IHgYX79pHV8pmUZb+ZVYmB6bn" crossorigin="anonymous" defer></script>
+<!-- Local history viewer. Keep startup and its 24-event ring buffer independent. -->
+<script id="anikina-launch-history">
+(()=>{
+ 'use strict';
+ const anchor=document.querySelector('#c31-point-sheet #c31-copy-diagnostics');
+ if(!anchor)return;
+ const node=(name,text)=>{const item=document.createElement(name);item.textContent=text;return item;};
+ const button=node('button','Последние запуски'),panel=node('div','');
+ button.type='button';
+ button.className='k-btn k-btn--light';
+ button.id='anikina-show-launches';
+ panel.id='anikina-launches';
+ panel.hidden=true;
+ button.setAttribute('aria-controls',panel.id);
+ button.setAttribute('aria-expanded','false');
+ anchor.after(button,panel);
+
+ // Never display arbitrary storage contents, URLs or exception text.
+ const failures=new Map([
+  ['document-network','Не удалось получить страницу кассы'],
+  ['document-http','Сайт не вернул ожидаемую страницу'],
+  ['document-incomplete','Страница пришла не полностью или не прошла проверку'],
+  ['document-timeout','Истекло время загрузки страницы'],
+  ['resource','Не удалось загрузить или проверить файл кассы'],
+  ['retry-resource','Повторная загрузка файла не удалась'],
+  ['timeout','Не все модули успели загрузиться'],
+  ['version','Версии файлов не совпали'],
+  ['ready-check','Касса не прошла проверку готовности'],
+  ['resume-check','Ошибка проверки после возврата'],
+  ['exception','Ошибка в коде кассы'],
+  ['unhandled-rejection','Ошибка при выполнении операции'],
+  ['preflight','Ошибка проверки перед операцией'],
+  ['loyalty-init','Модуль бонусов не запустился'],
+  ['boot-error','Запуск остановлен']
+ ]);
+ function render(){
+  const raw=localStorage.getItem('omoti_anikina_launch_v1');
+  const log=raw===null?[]:JSON.parse(raw);
+  if(!Array.isArray(log))throw Error();
+  const rows=[];
+  let retried=false,priorFailure=null;
+  for(const entry of log.slice(-24)){
+   if(!entry||!Number.isSafeInteger(entry.at)||entry.at<1||entry.at>8640000000000000||
+      !Number.isSafeInteger(entry.ms)||entry.ms<0)continue;
+   const key=entry.stage;
+   if(key==='worker'||key==='direct'){retried=false;priorFailure=null;continue;}
+   if(key==='document-retry'){retried=true;continue;}
+   if(key==='manual-document'||key==='auto-document'){
+    if(priorFailure)priorFailure.action=key==='manual-document'?'Нажали «Повторить»':'Автоматический повтор';
+    continue;
+   }
+   if(key!=='ready'&&!failures.has(key))continue;
+   if(key==='boot-error'&&priorFailure)continue;
+   rows.push({key,ms:entry.ms,at:entry.at,failed:key!=='ready',retried});
+   priorFailure=key==='ready'?null:rows[rows.length-1];
+   retried=false;
+  }
+  if(!rows.length){panel.textContent='В журнале пока нет записей о результате запуска.';return;}
+  rows.reverse();
+  const latest=rows.find(item=>item.failed);
+  const two=n=>String(n).padStart(2,'0');
+  const card=node('section','');
+  card.className='c31-setting-row';
+  card.append(node('small','Только на этом устройстве · местное время'));
+  for(const row of latest?[latest,...rows.filter(item=>item!==latest)]:rows){
+   const date=new Date(row.at);
+   const time=two(date.getDate())+'.'+two(date.getMonth()+1)+' · '+two(date.getHours())+':'+two(date.getMinutes())+':'+two(date.getSeconds());
+   const duration=(row.ms/1000).toFixed(2).replace('.',',')+' с';
+   const label=row===latest?'Последний сбой':row.failed?'Сбой':'Открылась';
+   const heading=node('b',label+' · '+time);
+   if(row===latest)heading.style.color='var(--k-danger-text)';
+   card.append(heading);
+   if(row.failed)card.append(node('span',failures.get(row.key)));
+   const details=[duration];
+   if(row.failed)details.push(row.key);
+   if(row.retried)details.push('Был повтор загрузки');
+   if(row.action)details.push(row.action);
+   card.append(node('small',details.join(' · ')));
+  }
+  panel.replaceChildren(card);
+ }
+ button.addEventListener('click',()=>{
+  const opening=panel.hidden;
+  if(opening){
+   try{render();}catch{panel.textContent='Не удалось прочитать историю запусков на этом устройстве.';}
+  }else panel.replaceChildren();
+  panel.hidden=!opening;
+  button.textContent=opening?'Свернуть запуски':'Последние запуски';
+  button.setAttribute('aria-expanded',String(opening));
+  const area=button.closest('.k-sheet__body');
+  if(opening&&area)area.scrollTop+=button.getBoundingClientRect().top-area.getBoundingClientRect().top;
+ });
+})();
+</script>
 <span id="anikina-document-end" hidden></span>
 </body>
 </html>
