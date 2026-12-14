@@ -1417,7 +1417,7 @@ window.AnikinaBoot?.nativeReady();
 <script src="./anikina-c31/motion.js?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/anikina-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="anikina-c31/itogi.js" integrity="sha384-GkIndXWGr0Izu61mqxR26MZo7UpxncmtXv4DilXrN0AxAUFk26LZJeK/oLkigfzV" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script async src="./kassa-feedback/v2/feedback.js?v=20261021-r2" integrity="sha384-2B5DEgZvndM9GGYyBOL/Z5L/eJxoUzO7Vru3ejjOEhGV7vs5v0pxCnwiaHZmoME+" crossorigin="anonymous" onload="document.dispatchEvent(new Event('kassa-feedback-ready'))"></script>
-<script src="./releases/20261214-preorder-contacts-r3/anikina-interface.js?v=20261214-preorder-contacts-r3" data-boot-resource="anikina-c31/interface.js" integrity="sha384-yv9tZ8B/7BUaX5r00ib0jc6Ono38PPByvuxqDdQrooBVIXv48IaHoxT575OzmLJM" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
+<script src="./releases/20261214-preorder-archive-r4/anikina-interface.js?v=20261214-preorder-archive-r4" data-boot-resource="anikina-c31/interface.js" integrity="sha384-mvB+v2iRQbKCezAayThrLrSf6NJZX29S45QJ3a7BHcabyQLkH7cUL/4UdJjKr2zD" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261027-sbp-link-r1/qrcode-generator-1.4.4.min.js?v=1.4.4" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" defer></script>
 <script src="./releases/20261127-sbp-history-r4/sbp-link.js?v=20261127-r4" integrity="sha384-H7EfqzEIWd6i8VYjeLM3MmyspuoMCVLkhXv+7S1IHgYX79pHV8pmUZb+ZVYmB6bn" crossorigin="anonymous" defer></script>
@@ -1881,6 +1881,16 @@ window.AnikinaBoot?.nativeReady();
  #po-scroll .po-ticket.po-active-ticket.po-pickup{padding:10px 11px}
  #po-scroll .po-pickup .po-references{font-size:11.5px}
 }
+
+/* Archive: retain receipt totals, item preview and loyalty outcome on closed tickets. */
+#po-scroll .po-pickup.po-archive .po-recipient .po-contact strong{font-size:16px}
+#po-scroll .po-archive .po-fulfillment{flex-wrap:wrap}
+#po-scroll .po-archive .po-fulfillment .po-settlement{display:inline-flex;align-items:baseline;gap:4px;flex-wrap:wrap}
+#po-scroll .po-archive .po-settlement b{white-space:nowrap;font-variant-numeric:tabular-nums}
+#po-scroll .po-archive .po-contents{color:var(--k-muted);font-size:13px;font-weight:500;line-height:1.32}
+#po-scroll .po-archive .po-contents b{white-space:nowrap;color:var(--k-ink)}
+#po-scroll .po-archive .po-pickup-card{font-weight:600}
+#po-scroll .po-archive .po-pickup-card.po-review{color:var(--k-amber-text)}
 
 </style>
 <span id="anikina-document-end" hidden></span>
