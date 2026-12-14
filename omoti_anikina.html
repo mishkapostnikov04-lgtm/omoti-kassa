@@ -40,9 +40,6 @@ html[data-cashier-boot="loading"] .app{display:none!important}
 html[data-cashier-boot="loading"]:not([data-boot-status]) #cashier-boot>div{visibility:hidden;animation:anikina-show-status 1ms step-end 4999ms forwards}
 @keyframes anikina-show-status{to{visibility:visible}}
 </style>
-<style>
-.k-mark.k-preorder{background:var(--k-amber-tint);color:var(--k-amber-text);height:auto;min-height:20px;display:block;line-height:20px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
-</style>
 </head>
 <body>
 <section id="cashier-boot" role="status" aria-live="polite"><div><div class="boot-name">ОМОТИ · Аникина</div><h1 id="cashier-boot-title">Запускаем кассу</h1><p id="cashier-boot-message">Подключаемся…</p><div class="boot-line" aria-hidden="true"></div><button id="cashier-boot-retry" type="button" hidden>Повторить загрузку</button><details><summary>Диагностика запуска</summary><pre id="cashier-boot-diagnostic"></pre><button id="cashier-boot-copy" type="button">Скопировать диагностику</button></details><noscript><p>Для запуска кассы нужен JavaScript. Продажи заблокированы.</p><a href="./omoti_anikina.html">Повторить загрузку</a></noscript></div></section>
@@ -615,6 +612,9 @@ function flash(t){
 
 </script>
 <!-- anikina-intro:end -->
+<style>
+.k-mark.k-preorder{background:var(--k-amber-tint);color:var(--k-amber-text);height:auto;min-height:20px;display:block;line-height:20px;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+</style>
 <script id="anikina-continue-launch">
 // Non-worker entry and already installed r2/r3: the early script removes
 // a-retry from location. The navigation entry still has the original URL.
