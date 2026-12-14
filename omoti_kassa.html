@@ -1448,7 +1448,7 @@ window.PointsBoot?.nativeReady();
 <script src="cashier-notices-client.js" data-point="novogodnyaya" data-page="omoti_kassa.html" data-boot-resource="cashier-notices-client.js" integrity="sha384-mK1UvA1s/e2LdzZ261ZHBehBl3zULByJJAo0wqhevqckc8jv8TlxD8sJne4IGkEo" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./points-ui/c32-base/motion.js?v=points-c32-20261015-r2" data-boot-resource="points-ui/c32-base/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/points-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="points-ui/points-itogi.js" integrity="sha384-RQZdRgMqzkTQzD+qBL/qmdAK4TGWkrtK7w7HvLvwNLhSIqCcNEAutn+NPnAxa22H" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
-<script src="./releases/20261214-cashier-issue-seller-r1/points-interface.js?v=20261214-cashier-issue-seller-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-iNtLWsFheblT2v00M6BYzVfTT44+mRgIgvHxi0znIaXUniyAjxr9So0PW96PuXPl" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
+<script src="./releases/20261214-cashier-review-r1/points-interface.js?v=20261214-cashier-review-r1" data-boot-resource="points-ui/points-interface.js" integrity="sha384-+Qve87HWEkHVNBoxfSm19Zc5pNZsXCj17VrNFK02PC1c+B7HlmVLo80Bp2xeDumy" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <style id="points-preorders">
 /* Советская и Новогодняя · Предзаказы */
@@ -1771,6 +1771,24 @@ window.PointsBoot?.nativeReady();
  #po-issuer span{padding-left:6px}
  #po-issuer button{padding:6px 8px;font-size:12px}
  #po-issuer b{font-size:13px}
+}
+
+
+#po-scroll .po-ticket.po-active-ticket{gap:6px 8px;padding:12px 14px;min-height:74px}
+#po-scroll .po-active-ticket .po-order-id{display:flex;align-items:baseline;gap:2px 10px;flex-wrap:wrap;min-width:0}
+#po-scroll .po-active-ticket .po-slot{overflow-wrap:anywhere}
+#po-scroll .po-active-ticket .po-ticket-source{color:var(--k-ink);font-size:14px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
+#po-scroll .po-active-ticket .po-ticket-right{grid-row:1;align-self:center;max-width:100%}
+#po-scroll .po-active-ticket .po-flag{min-height:34px;padding:4px 10px;font-size:14px;white-space:normal;overflow-wrap:anywhere;max-width:42vw}
+#po-scroll .po-active-ticket .po-ticket-who{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;font-size:13px;font-variant-numeric:tabular-nums}
+#po-scroll .po-list-card{display:inline-flex;align-items:center;gap:5px;font-weight:500;max-width:100%;overflow-wrap:anywhere}
+#po-scroll .po-list-card svg{flex:none}
+#po-scroll .po-list-card.has-number{color:var(--k-ink);font-weight:600}
+#po-scroll .po-active-ticket .po-ticket-note{margin-top:2px;padding-top:6px;min-width:0;overflow-wrap:anywhere}
+@media(max-width:375px){
+ #po-scroll .po-ticket.po-active-ticket{padding:10px 11px;gap:5px 6px}
+ #po-scroll .po-active-ticket .po-flag{padding:4px 8px;font-size:13px}
+ #po-scroll .po-active-ticket .po-ticket-who{font-size:12px}
 }
 
 </style>
