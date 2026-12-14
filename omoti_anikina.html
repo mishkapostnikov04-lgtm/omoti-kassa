@@ -1417,7 +1417,7 @@ window.AnikinaBoot?.nativeReady();
 <script src="./anikina-c31/motion.js?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/anikina-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="anikina-c31/itogi.js" integrity="sha384-GkIndXWGr0Izu61mqxR26MZo7UpxncmtXv4DilXrN0AxAUFk26LZJeK/oLkigfzV" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script async src="./kassa-feedback/v2/feedback.js?v=20261021-r2" integrity="sha384-2B5DEgZvndM9GGYyBOL/Z5L/eJxoUzO7Vru3ejjOEhGV7vs5v0pxCnwiaHZmoME+" crossorigin="anonymous" onload="document.dispatchEvent(new Event('kassa-feedback-ready'))"></script>
-<script src="./releases/20261214-preorder-issue-r2/anikina-interface.js?v=20261214-preorder-issue-r2" data-boot-resource="anikina-c31/interface.js" integrity="sha384-GRqCfnEoeYijR6C7Wjz5UUHZSsOiGXS/QIqFOzj97KVBYJP/GuU47+0TxOFCJVIC" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
+<script src="./releases/20261214-preorder-contacts-r3/anikina-interface.js?v=20261214-preorder-contacts-r3" data-boot-resource="anikina-c31/interface.js" integrity="sha384-yv9tZ8B/7BUaX5r00ib0jc6Ono38PPByvuxqDdQrooBVIXv48IaHoxT575OzmLJM" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261027-sbp-link-r1/qrcode-generator-1.4.4.min.js?v=1.4.4" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" defer></script>
 <script src="./releases/20261127-sbp-history-r4/sbp-link.js?v=20261127-r4" integrity="sha384-H7EfqzEIWd6i8VYjeLM3MmyspuoMCVLkhXv+7S1IHgYX79pHV8pmUZb+ZVYmB6bn" crossorigin="anonymous" defer></script>
@@ -1853,6 +1853,33 @@ window.AnikinaBoot?.nativeReady();
  #po-scroll .po-ticket.po-active-ticket{padding:10px 11px;gap:5px 6px}
  #po-scroll .po-active-ticket .po-flag{padding:4px 8px;font-size:13px}
  #po-scroll .po-active-ticket .po-ticket-who{font-size:12px}
+}
+
+/* Customer first, active preorders only. Free-form notes have a separate row. */
+#po-scroll .po-ticket.po-active-ticket.po-pickup{
+ display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:12px 13px;
+ color:var(--k-ink);text-align:left;overflow-wrap:anywhere;line-height:1.28;
+}
+#po-scroll .po-pickup :is(.po-recipient,.po-contact,.po-fulfillment,.po-references,.po-pickup-card){
+ display:flex;align-items:center;justify-content:space-between;gap:5px 9px;min-width:0;
+}
+#po-scroll .po-pickup .po-contact{flex-wrap:wrap;justify-content:flex-start;font-weight:600;line-height:1.25;font-size:14px;letter-spacing:-.02em}
+#po-scroll .po-pickup .po-contact strong{font-size:17px;font-weight:750;letter-spacing:-.02em;overflow-wrap:anywhere}
+#po-scroll .po-pickup .po-contact strong:only-child{font-size:16px}
+#po-scroll .po-pickup .po-contact span{letter-spacing:-.025em;max-width:100%;overflow-wrap:anywhere}
+#po-scroll .po-pickup .po-recipient>.po-flag{flex-shrink:0;min-height:30px;font-size:13px;font-weight:700}
+#po-scroll .po-pickup .po-fulfillment{font-size:13px;font-weight:500;line-height:1.3}
+#po-scroll .po-pickup .po-fulfillment b{font-size:14px;font-weight:700}
+#po-scroll .po-pickup .po-fulfillment>b{white-space:nowrap}
+#po-scroll .po-pickup .po-channel,#po-scroll .po-pickup .po-references{color:var(--k-muted)}
+#po-scroll .po-pickup .po-references{font-size:12px;line-height:1.35;flex-wrap:wrap;border-top:1px solid var(--k-line-soft);padding-top:7px;margin-top:1px}
+#po-scroll .po-pickup .po-pickup-card{gap:4px;max-width:100%;overflow-wrap:anywhere}
+#po-scroll .po-pickup .po-pickup-card svg{flex:none}
+#po-scroll .po-pickup .po-order-comment{font-size:13px;overflow-wrap:anywhere;border-left:3px solid var(--k-amber);padding-left:7px;line-height:1.32;white-space:pre-line}
+@media(max-width:355px){
+ #po-scroll .po-pickup .po-contact{font-size:13px}
+ #po-scroll .po-ticket.po-active-ticket.po-pickup{padding:10px 11px}
+ #po-scroll .po-pickup .po-references{font-size:11.5px}
 }
 
 </style>
