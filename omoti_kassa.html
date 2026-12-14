@@ -1027,14 +1027,14 @@ let restockMotiFacts = {}, restockExpandedFlavor = '', restockExactEditorFlavor 
 function cleanRetiredSellersOnce(list){const src=Array.isArray(list)?list:[]; if(localStorage.getItem(RETIRED_SELLERS_CLEANUP_KEY)==='1') return src.length?src:DEFAULT_SELLERS.slice(); const clean=Array.from(new Set(src.map(x=>String(x||'').trim()).filter(x=>x&&!RETIRED_SELLERS.has(x)))); localStorage.setItem(RETIRED_SELLERS_CLEANUP_KEY,'1'); return clean.length?clean:DEFAULT_SELLERS.slice();}
 function loadSellers(){try{const x=JSON.parse(localStorage.getItem('omoti_sellers')||'null'); const clean=cleanRetiredSellersOnce(Array.isArray(x)&&x.length?x:DEFAULT_SELLERS); if(Array.isArray(x)&&JSON.stringify(x)!==JSON.stringify(clean)) localStorage.setItem('omoti_sellers', JSON.stringify(clean)); return clean;}catch(e){return DEFAULT_SELLERS.slice();}}
 function loadRememberedSeller(){try{const name=localStorage.getItem(LAST_SELLER_KEY)||'';return sellers.includes(name)?name:'';}catch(_){return '';}}
-function storeDailyIssuer(name){
+function storeDeviceIssuer(name){
  try{
   const k=LAST_SELLER_KEY+'_issuer_v1';
-  if(name)localStorage.setItem(k,JSON.stringify({day:nskTodayIso(),name}));
+  if(name)localStorage.setItem(k,JSON.stringify({name}));
   else localStorage.removeItem(k);
  }catch(_){/* The receipt is already confirmed. Selection can always be made manually. */}
 }
-function rememberSeller(name){if(editNum)return;rememberedSeller=sellers.includes(name)?name:'';storeDailyIssuer(rememberedSeller);try{if(rememberedSeller)localStorage.setItem(LAST_SELLER_KEY,rememberedSeller);else localStorage.removeItem(LAST_SELLER_KEY);}catch(_){/* Keep this session usable when browser storage is unavailable. */}}
+function rememberSeller(name){if(editNum)return;rememberedSeller=sellers.includes(name)?name:'';storeDeviceIssuer(rememberedSeller);try{if(rememberedSeller)localStorage.setItem(LAST_SELLER_KEY,rememberedSeller);else localStorage.removeItem(LAST_SELLER_KEY);}catch(_){/* Keep this session usable when browser storage is unavailable. */}}
 function saveSellers(){localStorage.setItem('omoti_sellers', JSON.stringify(sellers));}
 function priceDateIso(value){const s=String(value||'').trim(),m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/); if(m)return m[3]+'-'+m[2]+'-'+m[1]; return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'';}
 function activePriceDateIso(){if(editNum&&editDate)return priceDateIso(editDate); return new Date(promotionNow().getTime()+7*60*60*1000).toISOString().slice(0,10);}
@@ -1458,7 +1458,7 @@ window.PointsBoot?.nativeReady();
 <script src="cashier-notices-client.js" data-point="novogodnyaya" data-page="omoti_kassa.html" data-boot-resource="cashier-notices-client.js" integrity="sha384-mK1UvA1s/e2LdzZ261ZHBehBl3zULByJJAo0wqhevqckc8jv8TlxD8sJne4IGkEo" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./points-ui/c32-base/motion.js?v=points-c32-20261015-r2" data-boot-resource="points-ui/c32-base/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/points-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="points-ui/points-itogi.js" integrity="sha384-RQZdRgMqzkTQzD+qBL/qmdAK4TGWkrtK7w7HvLvwNLhSIqCcNEAutn+NPnAxa22H" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
-<script src="./releases/20261214-preorder-issuer-r7/points-interface.js?v=20261214-preorder-issuer-r7" data-boot-resource="points-ui/points-interface.js" integrity="sha384-akx5wDSY97yposyfNgYkPGiUYU/GLn3zjbm3paYKKxG/DsEvzJOFvz1u2a8S1xwp" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
+<script src="./releases/20261214-preorder-device-r8/points-interface.js?v=20261214-preorder-device-r8" data-boot-resource="points-ui/points-interface.js" integrity="sha384-JZYMee/kxEXLp/CgwO5O8trbXimrVkPMxA7uP4pt5lysPQ3BMpazl5aiUCIE0Qyb" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="PointsBoot.resourceReady(this)" onerror="PointsBoot.resourceFailed(this)"></script>
 <style id="points-preorders">
 /* Советская и Новогодняя · Предзаказы */

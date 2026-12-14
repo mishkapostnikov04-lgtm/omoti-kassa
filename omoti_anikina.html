@@ -1010,14 +1010,14 @@ let mixedCashReceived = 0, mixedTransferAmount = 0, mixedTransferMode = 'receive
 function loadSellers(){try{const x=JSON.parse(localStorage.getItem(SELLERS_KEY)||'null'); return Array.isArray(x)&&x.length?x:DEFAULT_SELLERS.slice();}catch(e){return DEFAULT_SELLERS.slice();}}
 function saveSellers(){localStorage.setItem(SELLERS_KEY, JSON.stringify(sellers));}
 function loadRememberedSeller(){try{const name=localStorage.getItem(LAST_SELLER_KEY)||'';return sellers.includes(name)?name:'';}catch(_){return '';}}
-function storeDailyIssuer(name){
+function storeDeviceIssuer(name){
  try{
   const k=LAST_SELLER_KEY+'_issuer_v1';
-  if(name)localStorage.setItem(k,JSON.stringify({day:nskTodayIso(),name}));
+  if(name)localStorage.setItem(k,JSON.stringify({name}));
   else localStorage.removeItem(k);
  }catch(_){/* The receipt is already confirmed. Selection can always be made manually. */}
 }
-function rememberSeller(name){if(editNum)return;rememberedSeller=sellers.includes(name)?name:'';storeDailyIssuer(rememberedSeller);try{if(rememberedSeller)localStorage.setItem(LAST_SELLER_KEY,rememberedSeller);else localStorage.removeItem(LAST_SELLER_KEY);}catch(_){/* Keep this session usable when browser storage is unavailable. */}}
+function rememberSeller(name){if(editNum)return;rememberedSeller=sellers.includes(name)?name:'';storeDeviceIssuer(rememberedSeller);try{if(rememberedSeller)localStorage.setItem(LAST_SELLER_KEY,rememberedSeller);else localStorage.removeItem(LAST_SELLER_KEY);}catch(_){/* Keep this session usable when browser storage is unavailable. */}}
 function priceDateIso(value){const s=String(value||'').trim(),m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/); if(m)return m[3]+'-'+m[2]+'-'+m[1]; return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'';}
 function activePriceDateIso(){if(editNum&&editDate)return priceDateIso(editDate); return new Date(promotionNow().getTime()+7*60*60*1000).toISOString().slice(0,10);}
 function yandexMochiPrice(name){return activePriceDateIso()>=YANDEX_UNIFORM_MOCHI_PRICE_FROM?YANDEX_UNIFORM_MOCHI_PRICE:(PREMIUM.has(name)?250:200);}
@@ -1427,7 +1427,7 @@ window.AnikinaBoot?.nativeReady();
 <script src="./anikina-c31/motion.js?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/anikina-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="anikina-c31/itogi.js" integrity="sha384-GkIndXWGr0Izu61mqxR26MZo7UpxncmtXv4DilXrN0AxAUFk26LZJeK/oLkigfzV" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script async src="./kassa-feedback/v2/feedback.js?v=20261021-r2" integrity="sha384-2B5DEgZvndM9GGYyBOL/Z5L/eJxoUzO7Vru3ejjOEhGV7vs5v0pxCnwiaHZmoME+" crossorigin="anonymous" onload="document.dispatchEvent(new Event('kassa-feedback-ready'))"></script>
-<script src="./releases/20261214-preorder-issuer-r7/anikina-interface.js?v=20261214-preorder-issuer-r7" data-boot-resource="anikina-c31/interface.js" integrity="sha384-Dw+d4NofdNtUBYOaPrS7XeVtSmOByf1i4dBDqynmHoNkqPfSapIcsrLza9xIQ/Yr" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
+<script src="./releases/20261214-preorder-device-r8/anikina-interface.js?v=20261214-preorder-device-r8" data-boot-resource="anikina-c31/interface.js" integrity="sha384-8t5z6UYWzf8GvXHT7tnFV/jeVTx5EpfIv4pbIwCzcGi86eFI5jX5X5go1nGAUUQK" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261027-sbp-link-r1/qrcode-generator-1.4.4.min.js?v=1.4.4" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" defer></script>
 <script src="./releases/20261127-sbp-history-r4/sbp-link.js?v=20261127-r4" integrity="sha384-H7EfqzEIWd6i8VYjeLM3MmyspuoMCVLkhXv+7S1IHgYX79pHV8pmUZb+ZVYmB6bn" crossorigin="anonymous" defer></script>
