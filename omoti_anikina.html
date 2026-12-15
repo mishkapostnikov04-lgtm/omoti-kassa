@@ -1427,7 +1427,7 @@ window.AnikinaBoot?.nativeReady();
 <script src="./anikina-c31/motion.js?v=anikina-boot-20261015-r1" data-boot-resource="anikina-c31/motion.js" integrity="sha384-ZhhT9ds69c3dg3Be6jxM+ye+tHtVByTib42+yV9pVAFURi0jSR+O7IAwPVX2QCXN" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261127-receipt-groups-r1/anikina-itogi.js?v=20261127-receipt-groups-r1" data-boot-resource="anikina-c31/itogi.js" integrity="sha384-GkIndXWGr0Izu61mqxR26MZo7UpxncmtXv4DilXrN0AxAUFk26LZJeK/oLkigfzV" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script async src="./kassa-feedback/v2/feedback.js?v=20261021-r2" integrity="sha384-2B5DEgZvndM9GGYyBOL/Z5L/eJxoUzO7Vru3ejjOEhGV7vs5v0pxCnwiaHZmoME+" crossorigin="anonymous" onload="document.dispatchEvent(new Event('kassa-feedback-ready'))"></script>
-<script src="./releases/20261215-yandex-r1/anikina-interface.js?v=20261215-yandex-r1" data-boot-resource="anikina-c31/interface.js" integrity="sha384-Oiov+Dc84lZ+hTDH82veSgbtx/aewOD7sMKej8akJFlDUbMOVsKMlESiOddfQx8a" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
+<script src="./releases/20261215-yandex-cards-r2/anikina-interface.js?v=20261215-yandex-cards-r2" data-boot-resource="anikina-c31/interface.js" integrity="sha384-S+WhzWyLDqzIwoCK11a7ZsBmKDVYX5b7B7EJSS+8rzkWBG3mv7/1BDuIQw6WNZcL" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261022-standard-edit-r1/editor.js?v=20261022-r1" data-boot-resource="cashier-card-edit.js" integrity="sha384-zB2teUCV0vQRoGTZWNaVZvoQh9wKKOk8KfTFwAiywQhyyt1MxlDttSibXV5V/VZk" crossorigin="anonymous" onload="AnikinaBoot.resourceReady(this)" onerror="AnikinaBoot.resourceFailed(this)"></script>
 <script src="./releases/20261027-sbp-link-r1/qrcode-generator-1.4.4.min.js?v=1.4.4" integrity="sha384-mZT2gIty7ZDdOGkxfP6joZcYdMW1Jvj9dRlfpTmaJAKKXTqzygtB22k7FLe+KZC1" crossorigin="anonymous" defer></script>
 <script src="./releases/20261127-sbp-history-r4/sbp-link.js?v=20261127-r4" integrity="sha384-H7EfqzEIWd6i8VYjeLM3MmyspuoMCVLkhXv+7S1IHgYX79pHV8pmUZb+ZVYmB6bn" crossorigin="anonymous" defer></script>
@@ -1907,10 +1907,29 @@ window.AnikinaBoot?.nativeReady();
 <style>
 #po-scroll .po-tabs [data-ye][data-pending] span{min-width:20px;background:var(--k-amber);color:var(--k-ink);border-radius:11px;line-height:20px;font-weight:700}
 #po-scroll .po-tabs:has([data-ye]){flex-wrap:wrap}
-#po-scroll .ye-choices{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-#po-scroll .ye-choices button{flex:1 1 98px;overflow-wrap:anywhere;min-width:0}
-#po-scroll .ye-inbox .po-recipient strong{font-size:16px;min-width:0;overflow-wrap:anywhere}
-#po-scroll .ye-inbox .po-recipient>b{white-space:nowrap}
+#po-scroll .ye-inbox [hidden]{display:none!important}
+#po-scroll .ye-inbox .po-recipient{font-size:17px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#po-scroll .ye-inbox .po-recipient strong{font-size:17px;min-width:0;overflow-wrap:anywhere}
+#po-scroll .ye-inbox .po-recipient>b,#po-scroll .ye-ref>span:last-child{white-space:nowrap}
+#po-scroll .ye-inbox .ye-ref{color:var(--k-muted);flex-wrap:wrap;font-size:13px;font-variant-numeric:tabular-nums}
+#po-scroll .ye-inbox .ye-ref b{color:var(--k-ink);font-size:inherit}
+#po-scroll .ye-inbox .ye-summary{min-width:0;min-height:44px;margin:2px 0 0;padding:0;display:flex;justify-content:flex-start;align-items:center;text-align:left;gap:8px;font-size:13px;border-radius:0;border-top:1px solid var(--k-line-soft);font-weight:500;line-height:1.28}
+#po-scroll .ye-summary::after{content:"";width:7px;height:7px;border:solid var(--k-muted);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);margin:0 4px 3px auto;flex-shrink:0}
+#po-scroll .ye-summary[aria-expanded=true]::after{transform:rotate(225deg);margin-top:5px}
+#po-scroll .ye-preview{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#po-scroll .ye-extra,#po-scroll .ye-summary b{white-space:nowrap;flex-shrink:0}
+#po-scroll .ye-extra,#po-scroll .ye-missing{font-size:12px;color:var(--k-muted)}
+#po-scroll .ye-full{margin:-6px 0 6px}
+#po-scroll .ye-line{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;font-size:13px;padding:5px 0;line-height:1.3;font-variant-numeric:tabular-nums}
+#po-scroll .ye-line span:nth-child(2){color:var(--k-muted)}
+#po-scroll .ye-line b{min-width:62px;text-align:right}
+#po-scroll .ye-actions{scroll-margin-bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+#po-scroll .ye-actions .po-btn{min-height:44px;min-width:0;white-space:normal;overflow-wrap:anywhere;padding:7px 10px;line-height:1.2;font-size:14px;text-align:center;touch-action:manipulation}
+#po-scroll .ye-actions>.po-amber{flex:1 1 0;background:var(--k-amber);color:var(--k-ink);text-wrap:balance}
+#po-scroll .ye-actions>.ye-other.po-light{flex:0 0 96px;font-size:13px;font-weight:600}
+#po-scroll .ye-actions>.ye-other.ye-close{flex:1 0 100%}
+#po-scroll .ye-choices{flex:1 0 100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+@media(max-width:360px){#po-scroll .ye-actions>.ye-other.po-light{flex-basis:86px}#po-scroll .ye-actions>.po-amber{font-size:13px}}
 @media(max-width:360px){#po-scroll .po-tabs:has([data-ye]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style><style>#ye-seller-modal [hidden]{display:none!important}</style></body>
 </html>
