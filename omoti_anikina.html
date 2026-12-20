@@ -668,7 +668,7 @@ function flash(t){
 <script id="anikina-boot-controller">/* Anikina startup supervisor. No pricing, API transport, queue or bonus ownership. */
 (() => {
  'use strict';
- const BUILD='anikina-boot-20261015-r1',RELEASE='anikina-launch-20261213-r4',KEY='omoti_anikina_boot_draft_v1',DIAG='omoti_anikina_boot_diag_v1';
+ const BUILD='anikina-boot-20261015-r1',RELEASE='anikina-launch-20261213-r5',KEY='omoti_anikina_boot_draft_v1',DIAG='omoti_anikina_boot_diag_v1';
  const root=document.documentElement;let state='loading',ui=false,native=false,attached=false,restored=false,wasReady=false,needsCard=false,lastIssue=null,saving=false,retained=null;
  const start=window.AnikinaStart;
  const records=[],$=id=>document.getElementById(id),app=()=>document.querySelector('.app');
@@ -1454,6 +1454,13 @@ window.AnikinaBoot?.nativeReady();
   ['document-http','Сайт не вернул ожидаемую страницу'],
   ['document-incomplete','Страница пришла не полностью или не прошла проверку'],
   ['document-timeout','Истекло время загрузки страницы'],
+  ['document-headers','Загрузчик не дождался ответа сайта'],
+  ['document-first','Сайт ответил, но передача страницы не началась'],
+  ['document-idle','Передача страницы остановилась'],
+  ['document-limit','Истекло общее время загрузки страницы'],
+  ['document-body','Истекло время чтения страницы без данных о ходе загрузки'],
+  ['document-guard','Загрузчик не завершил запуск вовремя'],
+  ['document-interrupted','Связь прервалась при получении страницы'],
   ['resource','Не удалось загрузить или проверить файл кассы'],
   ['retry-resource','Повторная загрузка файла не удалась'],
   ['timeout','Не все модули успели загрузиться'],
@@ -1478,13 +1485,18 @@ window.AnikinaBoot?.nativeReady();
    const key=entry.stage;
    if(key==='worker'||key==='direct'){retried=false;priorFailure=null;continue;}
    if(key==='document-retry'){retried=true;continue;}
+   if(typeof key==='string'&&key.startsWith('document-retry:')){
+    const reason=key.slice('document-retry:'.length);
+    retried=failures.has(reason)?reason:true;
+    continue;
+   }
    if(key==='manual-document'||key==='auto-document'){
     if(priorFailure)priorFailure.action=key==='manual-document'?'Нажали «Повторить»':'Автоматический повтор';
     continue;
    }
    if(key!=='ready'&&!failures.has(key))continue;
    if(key==='boot-error'&&priorFailure)continue;
-   rows.push({key,ms:entry.ms,at:entry.at,failed:key!=='ready',retried});
+   rows.push({key,ms:entry.ms,at:entry.at,failed:key!=='ready',retried,r5:entry.loader===5});
    priorFailure=key==='ready'?null:rows[rows.length-1];
    retried=false;
   }
@@ -1506,7 +1518,9 @@ window.AnikinaBoot?.nativeReady();
    if(row.failed)card.append(node('span',failures.get(row.key)));
    const details=[duration];
    if(row.failed)details.push(row.key);
-   if(row.retried)details.push('Был повтор загрузки');
+   if(row.r5)details.push('загрузчик r5');
+   if(row.retried===true)details.push('Был повтор загрузки');
+   else if(row.retried)details.push('Первая попытка — '+failures.get(row.retried).toLowerCase()+' ('+row.retried+')');
    if(row.action)details.push(row.action);
    card.append(node('small',details.join(' · ')));
   }

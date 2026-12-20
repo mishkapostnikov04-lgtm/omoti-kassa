@@ -28,7 +28,8 @@ const startHtml="<!DOCTYPE html>\n<html lang=\"ru\" data-cashier-boot=\"loading\
 const cachedStart=startHtml.replace('<html lang="ru"','<html data-local-start lang="ru"')
  // A streamed navigation can include two bounded GETs. Direct HTML retains
  // its original 10s watchdog. The local fallback must outlive both attempts.
- .replace("problem('document-timeout'),10000","problem('document-timeout'),19000")
+ .replace("problem('document-timeout'),10000","problem('document-guard'),27000")
+ .replace('at:Date.now(),local}', 'at:Date.now(),local,loader:5}')
  .replace("slow=setTimeout(status,Math.max(0,5000-performance.now()))","slow=setTimeout(status,Math.max(1,5010-performance.now()))");
 // A recovery is a continuation, never a new receipt animation. Select it
 // before the page consumes a-retry and cleans the address bar. Only the
@@ -37,46 +38,90 @@ const recoveryStart=cachedStart.slice(0,cachedStart.indexOf('<!-- anikina-intro:
  '<script>document.documentElement.dataset.bootStatus="";document.getElementById("cashier-boot-title").textContent="Повторяем загрузку…";AnikinaStart.record("reconnect")</script>';
 const end='</body></html>';
 const startHeaders={'Content-Type':'text/html;charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+// A slow, advancing response may take longer than a silent one. All attempts
+// share one budget. Never send parts of a till to the page before validation.
+const quietMs=8000, navigationMs=24000;
+const reasons={
+ 'document-headers':'Загрузчик не дождался ответа сайта.',
+ 'document-first':'Сайт ответил, но передача страницы не началась.',
+ 'document-idle':'Передача страницы остановилась.',
+ 'document-limit':'Истекло общее время загрузки страницы.',
+ 'document-body':'Страница не успела загрузиться.',
+ 'document-http':'Сайт кассы временно недоступен.',
+ 'document-incomplete':'Страница загрузилась не полностью.',
+ 'document-interrupted':'Связь прервалась при получении страницы.',
+ 'document-network':'Не удалось получить страницу кассы.'
+};
+function reasonOf(error){
+ return Object.prototype.hasOwnProperty.call(reasons,error?.message)?error.message:'document-network';
+}
 function failure(error){
- const reason=['document-incomplete','document-http','document-timeout'].includes(error.message)?error.message:'document-network';
- // The worker has already handled the transient failure. Never schedule
- // another reload on the page. A genuinely offline device can signal online.
- const explanation={
-   'document-timeout':'Страница не успела загрузиться.',
-   'document-http':'Сайт кассы временно недоступен.',
-   'document-incomplete':'Страница загрузилась не полностью.',
-   'document-network':'Не удалось получить страницу кассы.'
- }[reason];
+ const reason=reasonOf(error);
  return '<script>AnikinaStart.problem('+JSON.stringify(reason)+',false);'+
    'if(navigator.onLine!==false)document.getElementById("cashier-boot-message").textContent='+
-   JSON.stringify(explanation+' Данные кассы не очищались.')+'</script>'+end;
+   JSON.stringify(reasons[reason]+' Данные кассы не очищались.')+'</script>'+end;
 }
-async function download(url,abort){
- let timer;
- const deadline=new Promise((_,reject)=>{
-   timer=setTimeout(()=>{reject(Error('document-timeout'));abort.abort();},8000);
- });
+async function download(url,abort,until){
+ let reader,timer,rejectTimeout,received=false;
+ const deadline=new Promise((_,reject)=>{rejectTimeout=reject;});
+ function arm(stage,wait=quietMs){
+   clearTimeout(timer);
+   const remaining=until-performance.now();
+   if(remaining<=0)throw Error('document-limit');
+   timer=setTimeout(()=>{
+     rejectTimeout(Error(remaining<=wait&&stage!=='document-body'?'document-limit':stage));
+     abort.abort();
+   },Math.min(remaining,wait));
+ }
  async function load(){
+   arm('document-headers');
    const response=await fetch(url.href,{cache:'no-store',mode:'same-origin',credentials:'same-origin',redirect:'error',signal:abort.signal});
+   if(abort.signal.aborted)throw Error('cancelled');
    if(response.status!==200||!response.headers.get('content-type')?.toLowerCase().startsWith('text/html'))throw Error('document-http');
-   const html=await response.text();
+   let html='';
+   if(response.body?.getReader&&typeof TextDecoder==='function'){
+     const decoder=new TextDecoder('utf-8',{fatal:true});
+     reader=response.body.getReader();
+     arm('document-first');
+     for(;;){
+       const {done,value}=await reader.read();
+       if(abort.signal.aborted)throw Error('cancelled');
+       if(done)break;
+       if(!value?.byteLength)continue;
+       received=true;
+       arm('document-idle');
+       html+=decoder.decode(value,{stream:true});
+     }
+     html+=decoder.decode();
+   }else{
+     // A non-streaming browser cannot report progress. Keep the overall cap.
+     arm('document-body',navigationMs);
+     html=await response.text();
+   }
+   if(performance.now()>=until)throw Error('document-limit');
    if(!html.includes('href="omoti_anikina.webmanifest"')||!html.includes('id="anikina-boot-controller"')||!html.includes('data-cashier-boot="loading"')||
       !html.includes('id="anikina-intro-init"')||!html.trimEnd().endsWith('</html>'))throw Error('document-incomplete');
    if(html.includes('name="anikina-launch"')&&!html.includes('id="anikina-document-end"'))throw Error('document-incomplete');
    return html;
  }
  try{return await Promise.race([load(),deadline]);}
- finally{clearTimeout(timer);}
+ catch(error){
+   abort.abort();
+   if(reader)reader.cancel().catch(()=>{});
+   if(received&&reasonOf(error)==='document-network')throw Error('document-interrupted');
+   throw error;
+ }finally{clearTimeout(timer);}
 }
 self.addEventListener('fetch',event=>{
  const request=event.request,url=new URL(request.url);
  if(request.mode!=='navigate'||request.method!=='GET'||url.origin!==cashierDocument.origin||url.pathname!==cashierDocument.pathname)return;
+ const until=performance.now()+navigationMs;
  const reconnect=url.searchParams.has('a-retry');
  const opening=reconnect?recoveryStart:cachedStart;
  const direct=url.searchParams.has('a-direct')||typeof ReadableStream==='undefined'||typeof TextEncoder==='undefined';
  // A direct fallback must not wait behind a second fetch with a blank screen.
  if(direct){
-   event.respondWith(download(url,new AbortController()).then(html=>new Response(reconnect&&html.startsWith(startHtml)?recoveryStart+html.slice(startHtml.length):html,{headers:startHeaders}),
+   event.respondWith(download(url,new AbortController(),until).then(html=>new Response(reconnect&&html.startsWith(startHtml)?recoveryStart+html.slice(startHtml.length):html,{headers:startHeaders}),
      error=>new Response(opening+failure(error),{status:503,headers:startHeaders})));
    return;
  }
@@ -86,24 +131,25 @@ self.addEventListener('fetch',event=>{
    start(controller){
      const write=chunk=>{if(!cancelled)controller.enqueue(encoder.encode(chunk));};
      write(opening);
-     const started=Date.now();
+     const started=performance.now();
      finished=(async()=>{
        for(let attempt=0;!cancelled;attempt++){
          abort=new AbortController();
          let html;
-         try{html=await download(url,abort);}
+         try{html=await download(url,abort,until);}
          catch(error){
            if(cancelled)return;
-           if(attempt||reconnect||url.searchParams.has('boot-retry')||self.navigator?.onLine===false){
+           const elapsed=Math.max(0,performance.now()-started),pause=Math.max(800,2000-elapsed);
+           if(attempt||reconnect||url.searchParams.has('boot-retry')||self.navigator?.onLine===false||
+              reasonOf(error)==='document-limit'||performance.now()+pause>=until){
              write(failure(error));return;
            }
            // The prefix contains no sales code. Retry the public document
            // once in this stream, without navigating or replaying the intro.
-           write('<script>AnikinaStart.record("document-retry")</script>');
+           write('<script>AnikinaStart.record('+JSON.stringify('document-retry:'+reasonOf(error))+')</script>');
            // An immediate failure can happen while the radio wakes. Give the
            // one retry room to recover without slowing a successful first GET.
-           const elapsed=Math.max(0,Date.now()-started);
-           await new Promise(resolve=>setTimeout(resolve,Math.max(800,2000-elapsed)));
+           await new Promise(resolve=>setTimeout(resolve,pause));
            continue;
          }
          if(cancelled)return;
