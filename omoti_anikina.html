@@ -1113,7 +1113,7 @@ function syncTransferKind(){if(payType!=='Перевод'&&transferKind)transfer
 function setTransferKind(el,kind){if(payType!=='Перевод'||!['link','card'].includes(kind))return; transferKind=kind; syncTransferKind(); updateCart();}
 function setSelfPay(el,type){selfPayType=type; document.querySelectorAll('#self-clarify .self-sub-btn').forEach(b=>b.classList.remove('active')); el.classList.add('active'); updateCart();}
 let dataLoaded = false;
-function switchTab(tab){if(window.AnikinaLoyalty)AnikinaLoyalty.stopCamera();document.querySelectorAll('.tab-btn').forEach(function(b,i){const active=(b.id==='tab-pay'?'pay':['kassa','journal','stats','restock'][i])===tab; b.classList.toggle('active',active); b.setAttribute('aria-selected',active?'true':'false');}); document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');}); document.getElementById('screen-'+tab).classList.add('active'); if(tab==='journal'){if(!dataLoaded) loadRemoteData(); else renderJournal(); return;} if(tab==='stats') loadStats(); if(tab==='restock') loadAnikinaStock();}
+function switchTab(tab){if(window.AnikinaLoyalty)AnikinaLoyalty.stopCamera();document.querySelectorAll('.tab-btn').forEach(function(b,i){const active=(b.id==='tab-pay'?'pay':['kassa','journal','stats','restock'][i])===tab; b.classList.toggle('active',active); b.setAttribute('aria-selected',active?'true':'false');}); document.querySelectorAll('.screen').forEach(function(s){s.classList.remove('active');}); document.getElementById('screen-'+tab).classList.add('active'); if(tab==='journal'){journalSync.enter(); return;} if(tab==='stats') loadStats(); if(tab==='restock') loadAnikinaStock();}
 let cashierLastCheckNum=0;
 function nextCheckNum(){cashierLastCheckNum=Math.max(Date.now(),cashierLastCheckNum+1);return cashierLastCheckNum;}
 function shortCheckId(num){const s=String(num||'').replace(/[^\d]/g,''); return s.length>6?s.slice(-6):s;}
@@ -1330,9 +1330,102 @@ async function fetchWithTimeout(url,opts,ms){
 }
 
 let historyLoadPromise=null;
-function loadRemoteData(silent){if(historyLoadPromise) return historyLoadPromise; const spinner=document.getElementById('journal-spinner'), refresh=document.getElementById('journal-refresh'), cached=loadCacheChecks(); if(!silent){spinner.textContent='Загружаю...'; spinner.style.display='block';} if(cached&&cached.length){allChecks=cached; renderJournal(); spinner.style.display='none';} if(refresh){refresh.disabled=true; refresh.setAttribute('aria-busy','true'); refresh.textContent='↻ Обновляю...';} historyLoadPromise=fetchWithTimeout(CASHIER_CHECKS_API+'?limitChecks=100',{cache:'no-store'},CASHIER_REQUEST_TIMEOUT_MS).then(function(res){return res.json().then(function(json){if(!res.ok||!json.ok) throw new Error(json.error||'Не удалось загрузить журнал'); return json;});}).then(function(json){allChecks=(Array.isArray(json.checks)?json.checks:[]).map(normalizeServerCheck); saveCacheChecks(allChecks); dataLoaded=true; renderJournal(); spinner.style.display='none';}).catch(function(){dataLoaded=false; spinner.style.display='none'; if(!cached||!cached.length){document.getElementById('journal-list').innerHTML='<div style="font-size:13px;color:var(--muted);text-align:center;padding:28px 0">Нет связи. <button onclick="refreshData()" style="color:#1a73e8;background:none;border:none;font-size:13px;cursor:pointer;font-family:inherit">Повторить</button></div>';}else{showToast('Нет связи — показаны сохранённые данные');}}).finally(function(){historyLoadPromise=null; if(refresh){refresh.disabled=false; refresh.removeAttribute('aria-busy'); refresh.textContent='↻ Обновить';}}); return historyLoadPromise;}
+// Journal reads only. A timer must never refresh an open receipt or submit a pending operation.
+const journalSync=(()=>{
+ const screen=document.getElementById('screen-journal'),list=document.getElementById('journal-list');
+ const key=CHECKS_CACHE_KEY+'_last_read';
+ let last=0,stale=false,timer,scheduled,started=false;
+ try{last=Number(localStorage.getItem(key))||0;}catch{}
+ const visible=()=>!document.hidden&&screen.classList.contains('active')&&!list.parentElement.hidden;
+ const time=()=>last?new Date(last).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'}):'';
+ function status(){
+   const label=screen.querySelector('.k-head h2 + small');
+   if(!label)return;
+   const today=last&&new Date(last).toDateString()===new Date().toDateString();
+   const stamp=last?(today?'':new Date(last).toLocaleDateString('ru-RU',{day:'2-digit',month:'2-digit'})+' ')+time():'';
+   label.setAttribute('role','status');
+   label.title=stale?'Журнал не обновлён. '+(stamp?'Последние данные на '+stamp:'Проверьте связь.'):'Последние 100 чеков';
+   label.style.color=stale?'#ae4000':'';
+   label.textContent=stale?'Не обновлено':stamp?'Обновлено в '+stamp:'Последние 100 чеков';
+   if(stale&&stamp)label.append(document.createElement('br'),'Данные на '+stamp);
+ }
+ function render(){
+   const box=list.parentElement,top=box.scrollTop;
+   const anchor=top>1&&visible()&&Array.from(list.querySelectorAll('[data-check]')).find(el=>el.getBoundingClientRect().bottom>box.getBoundingClientRect().top);
+   const y=anchor&&anchor.getBoundingClientRect().top;
+   renderJournal();
+   if(anchor){
+     const row=Array.from(list.querySelectorAll('[data-check]')).find(el=>el.dataset.check===anchor.dataset.check);
+     if(row)box.scrollTop+=row.getBoundingClientRect().top-y;
+     else box.scrollTop=top;
+   }else if(top<=1)box.scrollTop=0;
+ }
+ function arm(){
+   clearTimeout(timer);
+   if(visible())timer=setTimeout(refresh,30000);
+ }
+ function refresh(){
+   clearTimeout(scheduled);
+   if(visible())loadRemoteData(true,true);
+ }
+ function resume(){
+   clearTimeout(scheduled);
+   if(visible())scheduled=setTimeout(refresh,180);
+ }
+ function enter(){
+   if(!started){
+     started=true;
+     if(!allChecks.length&&!dataLoaded)allChecks=loadCacheChecks()||[];
+     if(!navigator.onLine)stale=true;
+     new MutationObserver(()=>{if(visible())resume();else clearTimeout(timer)})
+       .observe(list.parentElement,{attributes:true,attributeFilter:['hidden']});
+   }
+   status();
+   queueMicrotask(()=>{if(visible()){render();refresh()}});
+ }
+ document.addEventListener('visibilitychange',resume);
+ for(const event of ['pageshow','focus','online'])window.addEventListener(event,resume);
+ window.addEventListener('offline',()=>{stale=true;status()});
+ return {enter,render,arm,visible,success(){
+   last=Date.now();stale=false;
+   try{localStorage.setItem(key,String(last))}catch{}
+   status();
+ },failure(){if(!stale&&visible()&&screen.querySelector('.k-head')?.hidden)showToast('Журнал не обновлён. Проверьте связь.');stale=true;status()}};
+})();
+function loadRemoteData(silent,listOnly=false){
+ if(historyLoadPromise){
+   if(!listOnly&&historyLoadPromise.journalOnly)return historyLoadPromise.then(()=>loadRemoteData(silent));
+   return historyLoadPromise;
+ }
+ const spinner=document.getElementById('journal-spinner'),refresh=document.getElementById('journal-refresh');
+ const initial=allChecks;
+ if((!silent||!dataLoaded)&&!allChecks.length&&!document.querySelector('#journal-list .c31-network-error')){spinner.textContent='Загружаю...';spinner.style.display='block';}
+ if(refresh){refresh.disabled=true;refresh.setAttribute('aria-busy','true');refresh.textContent='↻ Обновляю...';}
+ historyLoadPromise=fetchWithTimeout(CASHIER_CHECKS_API+'?limitChecks=100',{cache:'no-store'},CASHIER_REQUEST_TIMEOUT_MS)
+ .then(async res=>{
+   const json=await res.json();
+   if(!res.ok||!json.ok||!Array.isArray(json.checks))throw Error('journal-read');
+   if(listOnly&&(!journalSync.visible()||initial!==allChecks))return;
+   const next=json.checks.map(normalizeServerCheck);
+   const changed=JSON.stringify(allChecks)!==JSON.stringify(next);
+   allChecks=next;saveCacheChecks(allChecks);dataLoaded=true;
+   if(!listOnly||changed||!allChecks.length||document.querySelector('#journal-list .c31-network-error'))journalSync.render();
+   journalSync.success();
+ }).catch(()=>{
+   dataLoaded=false;journalSync.failure();
+   if(!allChecks.length&&!journalChecksWithQueue().length&&journalSync.visible()){
+     document.getElementById('journal-list').innerHTML='<div>Нет связи. <button onclick="refreshData()">Повторить</button></div>';
+   }else if(!silent)showToast('Журнал не обновлён. Данные могут устареть.');
+ }).finally(()=>{
+   historyLoadPromise=null;spinner.style.display='none';
+   if(refresh){refresh.disabled=false;refresh.removeAttribute('aria-busy');refresh.textContent='↻ Обновить';}
+   journalSync.arm();
+ });
+ historyLoadPromise.journalOnly=listOnly;
+ return historyLoadPromise;
+}
 
-function refreshData(){dataLoaded=false; return loadRemoteData();}
+function refreshData(){return loadRemoteData(false,true);}
 function normalizeDate(v){const s=String(v||'').trim(); if(/^\d{2}\.\d{2}\.\d{4}$/.test(s)) return s; if(/^\d{4}-\d{2}-\d{2}T/.test(s)){const d=new Date(s); if(!isNaN(d)) return formatDate(d);} return s;}
 function normalizeTime(v){const s=String(v||'').trim(); if(/^\d{2}:\d{2}$/.test(s)) return s; if(/^\d{4}-\d{2}-\d{2}T/.test(s)){const d=new Date(s); if(!isNaN(d)) return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');} return s;}
 function toNum(v){return Number(String(v||'0').replace(/\s/g,'').replace(',', '.'))||0;}
