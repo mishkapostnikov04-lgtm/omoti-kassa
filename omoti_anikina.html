@@ -1023,8 +1023,6 @@ const FLAVORS = ['Арбуз - Дыня','Бабл Гам','Базилик кл�
 const UI_FLAVOR_BY_CATALOG_ID = Object.freeze({cat_arbuz_dynya:'Арбуз - Дыня',cat_banan_nutella:'Банан- Нутелла'});
 const UI_FLAVOR_ALIASES = Object.freeze({'Арбуз-Дыня':'Арбуз - Дыня','Банан-Нутелла':'Банан- Нутелла'});
 const PREMIUM = new Set(['Дубайский шоколад','Криспи','Базилик клубника лайм','Улун персик']);
-const YANDEX_UNIFORM_MOCHI_PRICE = 250;
-const YANDEX_UNIFORM_MOCHI_PRICE_FROM = '2026-08-25';
 const PAY_TYPES = ['Безналичный','Наличный','Перевод','Смешанная','Яндекс','Себе оплачено','Себе без оплаты','Брак'];
 const DEFAULT_SELLERS = ['Анна','Евгений','Людмила','Марина'];
 const OWNERS = new Set(['Анна','Евгений']);
@@ -1046,9 +1044,6 @@ function storeDeviceIssuer(name){
  }catch(_){/* The receipt is already confirmed. Selection can always be made manually. */}
 }
 function rememberSeller(name){if(editNum)return;rememberedSeller=sellers.includes(name)?name:'';storeDeviceIssuer(rememberedSeller);try{if(rememberedSeller)localStorage.setItem(LAST_SELLER_KEY,rememberedSeller);else localStorage.removeItem(LAST_SELLER_KEY);}catch(_){/* Keep this session usable when browser storage is unavailable. */}}
-function priceDateIso(value){const s=String(value||'').trim(),m=s.match(/^(\d{2})\.(\d{2})\.(\d{4})$/); if(m)return m[3]+'-'+m[2]+'-'+m[1]; return /^\d{4}-\d{2}-\d{2}/.test(s)?s.slice(0,10):'';}
-function activePriceDateIso(){if(editNum&&editDate)return priceDateIso(editDate); return new Date(promotionNow().getTime()+7*60*60*1000).toISOString().slice(0,10);}
-function yandexMochiPrice(name){return activePriceDateIso()>=YANDEX_UNIFORM_MOCHI_PRICE_FROM?YANDEX_UNIFORM_MOCHI_PRICE:(PREMIUM.has(name)?250:200);}
 function rememberAssortment(config){if(!Array.isArray(config&&config.assortment))return; config.assortment.forEach(function(item){cashierKnownAssortment[uiFlavorName(item.name,item.catalogItemId)]=item;});}
 function activeFlavors(){if(!Array.isArray(promotionConfig&&promotionConfig.assortment))return FLAVORS; return promotionConfig.assortment.map(function(item){return uiFlavorName(item.name,item.catalogItemId);}).sort(function(a,b){return a==='Мункейки'?1:b==='Мункейки'?-1:a.localeCompare(b,'ru');});}
 function staffUnitPrice(name){
@@ -1064,13 +1059,25 @@ function staffUnitPrice(name){
  const price=Number(item?.prices?.self);
  return Number.isFinite(price)&&price>0?price:0;
 }
-function getPrice(name,pay){if(pay==='Брак') return 0;
+function saleTariff(pay){
+ if(pay==='Яндекс')return 'yandex';
+ return ['Наличный','Безналичный','Перевод','Смешанная'].includes(pay)?'normal':null;
+}
+function getPrice(name,pay){
+ if(pay==='Брак')return 0;
  if(pay==='Себе оплачено'||pay==='Себе без оплаты')return staffUnitPrice(name);
- const item=cashierKnownAssortment[name];
- if(item&&!item.legacy)return Number(pay==='Яндекс'?item.prices.yandex:item.prices.normal);
- if(item?.catalogItemId==='cat_munkeyki'||name==='Мункейки'){const price=Number(item?.prices?.[pay==='Яндекс'?'yandex':'normal']);return Number.isFinite(price)&&price>0?price:pay==='Яндекс'?750:600;}
- if(pay==='Яндекс')return yandexMochiPrice(name);
- return PREMIUM.has(name)?200:180;}
+ const item=cashierKnownAssortment[name],tariff=saleTariff(pay)||'normal';
+ if(editNum&&item?.itemType!=='set'){
+  const prior=journalChecksWithQueue().find(x=>String(x.num)===String(editNum));
+  if(prior&&saleTariff(prior.pay)===tariff){
+   const line=prior.items?.find(x=>uiFlavorName(x.name,x.catalogItemId)===name);
+   const saved=Number(line?.listPrice??line?.price);
+   if(Number.isFinite(saved)&&saved>0)return saved;
+  }
+ }
+ const value=Number(item?.prices?.[tariff]);
+ return Number.isFinite(value)&&value>0?value:0;
+}
 function promotionNow(){return new Date(Date.now()+promotionClockOffsetMs);}
 function promotionById(id){return (promotionConfig&&Array.isArray(promotionConfig.promotions)?promotionConfig.promotions:[]).find(function(x){return x.id===id;})||null;}
 function promotionAppliesAt(promotion,type,at){return !!(promotion&&promotion.enabled&&at>=new Date(promotion.startsAt).getTime()&&at<new Date(promotion.endsAt).getTime()&&Array.isArray(promotion.eligiblePayTypes)&&promotion.eligiblePayTypes.includes(type));}
@@ -1240,12 +1247,12 @@ async function closeCheck(){
  if(picking90)return showToast('Дождитесь проверки заявки');
  if(counter90?.verify&&(!(await verify90())||closeCheckInFlight||!counter90))return;if(counter90&&(editNum||JSON.stringify(counter90.items)!==basket90()||!['Наличный','Безналичный','Перевод','Смешанная'].includes(payType)))return showToast('Сверьте состав и способ оплаты или уберите номер заявки');
  if(!window.AnikinaBoot?.canOperate())return;if(window.CashierLoyaltyCorrections&&CashierLoyaltyCorrections.isPending()){showToast('Сначала проверьте статус правки бонусного чека.');return;} if(CashierLoyaltyCorrections.isEditing())return CashierLoyaltyCorrections.submit();if(editNum){const original=journalChecksWithQueue().find(function(check){return String(check.num)===String(editNum);});if(original?.loyalty)return CashierLoyaltyCorrections.submit();}if(window.AnikinaLoyalty&&AnikinaLoyalty.isActive()){return AnikinaLoyalty.submit();}if(closeCheckInFlight) return;
- const staffBefore=()=>['Себе оплачено','Себе без оплаты'].includes(payType)?Object.keys(cart).filter(n=>cart[n]>0).map(n=>staffUnitPrice(n)):null;
- const shownPrices=staffBefore();
+ const checkoutPrices=()=>payType&&payType!=='Брак'?Object.keys(cart).filter(n=>cart[n]>0).map(n=>getPrice(n,payType)):null;
+ const shownPrices=checkoutPrices();
  await loadPromotionConfig(true);
- const currentPrices=staffBefore();
- if(currentPrices?.some(p=>!(p>0))){showToast('Не удалось получить цену «Себе». Обновите кассу.');return;}
- if(currentPrices&&JSON.stringify(currentPrices)!==JSON.stringify(shownPrices)){updateCart();showToast('Цена «Себе» обновилась. Проверьте сумму и закройте чек.');return;}
+ const currentPrices=checkoutPrices();
+ if(currentPrices?.some(p=>!(p>0))){showToast('Не удалось получить цену товара. Обновите кассу.');return;}
+ if(currentPrices&&JSON.stringify(currentPrices)!==JSON.stringify(shownPrices)){updateCart();showToast('Цена обновилась. Проверьте сумму и закройте чек.');return;}
  if(window.AnikinaLoyalty&&AnikinaLoyalty.isActive()){return AnikinaLoyalty.submit();} if(!promotionConfig){showToast('Без проверки акции чек закрыть нельзя'); return;} const items=Object.entries(cart).filter(function(x){return x[1]>0;}); if(!items.length) return; const removed=items.filter(function(x){return !activeFlavors().includes(x[0]);}); if(removed.length&&!editNum){showToast('Из чека нужно убрать скрытый вкус: '+removed.map(function(x){return x[0];}).join(', '));return;} if(payType==='Смешанная'&&!mixedPaymentIsValid(cartTotal())){showToast('Проверьте суммы смешанной оплаты'); return;} if(payType==='Перевод'&&!transferKind){showToast('Выберите, куда перевели: по ссылке или на карту Анне'); return;} const draft=buildCloseCheckDraft(items,!!editNum), btn=document.getElementById('close-btn'); closeCheckInFlight=true; btn.textContent='Сохраняю...'; btn.classList.add('loading'); btn.disabled=true; let queued;
   try{savePendingCloseDraft(draft); queued=enqueueOperation(draft.payload,draft); const json=await sendOperation(queued); removeOperation(queued.key); clearPendingCloseDraft(draft.saleKey); pendingCheckDraft=null; draft.receiptNumber=json.receiptNumber;draft.observedVersion=json.observedVersion;applySavedCheckLocally(draft,false); resetForm(); renderJournal(); dataLoaded=false; showToast('Чек'+(json.receiptNumber?' №'+json.receiptNumber:'')+(draft.isEdit?' обновлён':' сохранён')); return json;}
   catch(e){if(!queued){showToast('Не удалось сохранить чек на телефоне'); return;} if(e&&e.permanent){removeOperation(queued.key); clearPendingCloseDraft(draft.saleKey); pendingCheckDraft=null;if(counter90){counter90.verify=true;AnikinaBoot.save()} showToast(e.message||'Сервер отклонил чек'); await restoreProtectedReceipt(e); return;} const queue=readOperationQueue(), item=queue.find(function(x){return x.key===queued.key;}); if(item){item.attempts=Number(item.attempts||0)+1; item.lastError=String(e&&e.message||e||'Ошибка отправки'); item.updatedAt=new Date().toISOString(); writeOperationQueue(queue);} applySavedCheckLocally(draft,true); pendingCheckDraft=null;if(counter90){counter90.verify=true;AnikinaBoot.save()} resetForm(); renderJournal(); showToast(e.code==='CASHIER_ITEM_HIDDEN'?'Чек сохранён на телефоне, но вкус скрыт. Сообщите владельцу.':'Чек сохранён на телефоне и отправится автоматически');}
